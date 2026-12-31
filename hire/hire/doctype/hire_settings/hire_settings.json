@@ -9,7 +9,15 @@
   "sb_run",
   "runner_url",
   "cb_run",
-  "runner_key"
+  "runner_key",
+  "tab_emails",
+  "sender_account",
+  "sb_invite",
+  "invite_subject",
+  "invite_message",
+  "sb_result",
+  "result_subject",
+  "result_message"
  ],
  "fields": [
   {
@@ -47,11 +55,55 @@
    "fieldtype": "Password",
    "label": "Access Key",
    "description": "Your OnlineCompiler.io API key. Leave blank for your own Piston server."
+  },
+  {
+   "fieldname": "tab_emails",
+   "fieldtype": "Tab Break",
+   "label": "Candidate Emails"
+  },
+  {
+   "fieldname": "sender_account",
+   "fieldtype": "Link",
+   "label": "Send From",
+   "options": "Email Account",
+   "description": "Leave blank to use your default outgoing Email Account"
+  },
+  {
+   "fieldname": "sb_invite",
+   "fieldtype": "Section Break",
+   "label": "Exam Invitation",
+   "description": "Sent with the exam link. You can use {{ name }}, {{ job }}, {{ company }}, {{ exam }}, {{ minutes }}, {{ valid_until }}, {{ button }} and {{ link }}. HIRE fills them in for each candidate."
+  },
+  {
+   "fieldname": "invite_subject",
+   "fieldtype": "Data",
+   "label": "Subject"
+  },
+  {
+   "fieldname": "invite_message",
+   "fieldtype": "Text Editor",
+   "label": "Message"
+  },
+  {
+   "fieldname": "sb_result",
+   "fieldtype": "Section Break",
+   "label": "Exam Result",
+   "description": "Sent only for exams with Share Result With Candidate turned on. You can use {{ name }}, {{ job }}, {{ company }}, {{ exam }}, {{ score }} and {{ result }}."
+  },
+  {
+   "fieldname": "result_subject",
+   "fieldtype": "Data",
+   "label": "Subject"
+  },
+  {
+   "fieldname": "result_message",
+   "fieldtype": "Text Editor",
+   "label": "Message"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-31 14:40:00.000000",
+ "modified": "2026-12-31 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "HIRE",
  "name": "HIRE Settings",

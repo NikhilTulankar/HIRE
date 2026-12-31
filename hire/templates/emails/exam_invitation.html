@@ -1,6 +1,0 @@
-<p>{{ _("Dear {0},").format(name | e) }}</p>
-<p>{% if role %}{{ _("Thank you for applying for {0}. We would like you to take the next step, an online assessment.").format(role | e) }}{% else %}{{ _("Thank you for your application. We would like you to take the next step, an online assessment.") }}{% endif %}</p>
-<p><b>{{ exam | e }}</b><br>{{ _("Time allowed: {0} minutes").format(minutes) }}<br>{{ _("Start before: {0}").format(valid_until) }}</p>
-<p><a href="{{ link }}" style="display:inline-block;padding:10px 18px;background:#1d4e89;color:#ffffff;text-decoration:none;border-radius:4px"><span style="color:#ffffff !important">{{ _("Open the assessment") }}</span></a></p>
-<p>{{ _("Please use Chrome or Edge on a laptop or desktop with a working camera and microphone. The exam starts only after you allow both. Photos are taken from your camera during the exam, and leaving the exam screen is recorded.") }}</p>
-<p>{{ _("This link is personal, so please do not forward it. If you need extra time or another arrangement because of a disability or a health condition, reply before you start.") }}</p>
