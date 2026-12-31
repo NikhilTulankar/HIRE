@@ -26,6 +26,7 @@ SYSTEM_FIELDS = (
 	"total_marks",
 	"evaluated_by",
 	"evaluated_on",
+	"marking_note",
 	"started_on",
 	"ends_on",
 	"submitted_on",
@@ -42,6 +43,8 @@ ANSWER_SYSTEM_FIELDS = (
 	"question_type",
 	"selected_options",
 	"answer_text",
+	"code_language",
+	"code_results",
 	"answered",
 	"marks",
 	"auto_marks",
@@ -140,7 +143,16 @@ def keyword_marks(question, text):
 	return flt(flt(question["marks"]) * hits / len(lines), 2)
 
 
+def code_marks(question, results):
+	"""Marks for the tests passed, scaled to what the question is worth in this exam."""
+	total = sum(flt(t["marks"]) for t in question["tests"])
+	earned = sum(flt(t["marks"]) for t, r in zip(question["tests"], results, strict=True) if r["passed"])
+	return flt(flt(question["marks"]) * earned / total, 2) if total else 0.0
+
+
 def mark_answer(question, answer):
+	if question["type"] == "Coding":
+		return 0.0  # Filled in by mark_code, once the tests have run.
 	if question["type"] == "Descriptive":
 		return keyword_marks(question, answer.answer_text)
 	chosen = set(json.loads(answer.selected_options or "[]"))
@@ -158,16 +170,18 @@ def finish(name, reason):
 		return doc
 	sheet = paper(doc)
 	questions = {q["id"]: q for q in sheet["questions"]}
-	review = False
+	review = coding = False
 	for row in doc.answers:
 		row.auto_marks = mark_answer(questions[row.question], row)
 		row.awarded_marks = row.auto_marks
 		if row.question_type == "Descriptive" and row.answered and not sheet.get("auto_descriptive"):
 			review = True
-	doc.status = "Pending Review" if review else "Completed"
+		if row.question_type == "Coding" and row.answered:
+			coding = True
+	doc.status = "Marking" if coding else "Pending Review" if review else "Completed"
 	doc.submitted_on = min(now_datetime(), get_datetime(doc.ends_on))
 	doc.submit_reason = reason
-	if not review:
+	if doc.status == "Completed":
 		doc.evaluated_on = now_datetime()
 	doc.session_hash = ""
 	doc.flags.by_system = True
@@ -175,7 +189,59 @@ def finish(name, reason):
 	doc.save()
 	if doc.status == "Completed":
 		email_result(doc)
+	elif doc.status == "Marking":
+		queue_code_marking(doc.name)
 	return doc
+
+
+def queue_code_marking(name):
+	frappe.enqueue(
+		"hire.attempts.mark_code",
+		queue="long",
+		timeout=1500,
+		attempt=name,
+		enqueue_after_commit=True,
+		now=bool(frappe.flags.in_test),
+	)
+
+
+def mark_code(attempt):
+	"""Run every test, hidden ones too. If the runner is down, HR is told; nobody is failed for it."""
+	from hire import runner
+
+	doc = frappe.get_doc("Exam Attempt", attempt)
+	if doc.status != "Marking":
+		return
+	questions = {q["id"]: q for q in paper(doc)["questions"]}
+	results, note = {}, ""
+	try:
+		for row in doc.answers:
+			if row.question_type == "Coding" and row.answered:
+				q = questions[row.question]
+				results[row.name] = runner.run_tests(
+					row.code_language, row.answer_text, q["tests"], q["time_limit"], q["memory_limit"]
+				)
+	except runner.RunnerError as e:
+		note = _("Code could not be marked: {0}. Press Mark Code Again, or enter the marks yourself.").format(e)
+
+	doc = frappe.get_doc("Exam Attempt", attempt, for_update=True)
+	if doc.status != "Marking":
+		return
+	for row in doc.answers:
+		if row.name in results:
+			row.code_results = json.dumps(results[row.name])
+			row.auto_marks = row.awarded_marks = code_marks(questions[row.question], results[row.name])
+	auto = paper(doc).get("auto_descriptive")
+	written = any(r.question_type == "Descriptive" and r.answered for r in doc.answers)
+	doc.marking_note = note
+	doc.status = "Pending Review" if note or (written and not auto) else "Completed"
+	if doc.status == "Completed":
+		doc.evaluated_on = now_datetime()
+	doc.flags.by_system = True
+	doc.flags.ignore_permissions = True
+	doc.save()
+	if doc.status == "Completed":
+		email_result(doc)
 
 
 def email_result(doc):
@@ -214,6 +280,18 @@ def finalise(attempt: str):
 	doc.save()
 	email_result(doc)
 	return doc.result
+
+
+@frappe.whitelist(methods=["POST"])
+def mark_code_again(attempt: str):
+	doc = _for_hr(attempt)
+	if doc.status != "Pending Review" or not doc.marking_note:
+		frappe.throw(_("The code in this exam is already marked."))
+	doc.status = "Marking"
+	doc.marking_note = ""
+	doc.flags.by_system = True
+	doc.save()
+	queue_code_marking(doc.name)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -286,6 +364,11 @@ def close_overdue():
 		except Exception:
 			frappe.db.rollback()
 			frappe.log_error(title=f"Could not close exam attempt {name}")
+	# A worker restart can lose a marking job. Start it again.
+	stuck = add_to_date(now_datetime(), minutes=-30)
+	for name in frappe.get_all("Exam Attempt", {"status": "Marking", "modified": ("<", stuck)}, pluck="name"):
+		frappe.db.set_value("Exam Attempt", name, "modified", now_datetime(), update_modified=False)
+		queue_code_marking(name)
 	for name in frappe.get_all(
 		"Exam Attempt", {"status": "Invited", "valid_until": ("<", now_datetime())}, pluck="name"
 	):

@@ -6,6 +6,7 @@
  "field_order": [
   "question_type",
   "skill",
+  "difficulty",
   "cb1",
   "marks",
   "negative_marks",
@@ -19,14 +20,22 @@
   "word_limit",
   "keywords",
   "cb2",
-  "model_answer"
+  "model_answer",
+  "sb_code",
+  "time_limit",
+  "cb_code",
+  "memory_limit",
+  "sb_lang",
+  "languages",
+  "sb_test",
+  "test_cases"
  ],
  "fields": [
   {
    "fieldname": "question_type",
    "fieldtype": "Select",
    "label": "Type",
-   "options": "Single Choice\nMultiple Choice\nDescriptive",
+   "options": "Single Choice\nMultiple Choice\nDescriptive\nCoding",
    "default": "Single Choice",
    "reqd": 1,
    "in_list_view": 1,
@@ -41,6 +50,15 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "difficulty",
+   "fieldtype": "Select",
+   "label": "Difficulty",
+   "options": "Easy\nMedium\nHard",
+   "default": "Medium",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
    "fieldname": "cb1",
    "fieldtype": "Column Break"
   },
@@ -51,7 +69,9 @@
    "default": "1",
    "reqd": 1,
    "non_negative": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "description": "For coding questions this is the total of the test cases",
+   "read_only_depends_on": "eval:doc.question_type=='Coding'"
   },
   {
    "fieldname": "negative_marks",
@@ -59,7 +79,7 @@
    "label": "Negative Marks",
    "default": "0",
    "non_negative": 1,
-   "depends_on": "eval:doc.question_type!='Descriptive'",
+   "depends_on": "eval:['Single Choice','Multiple Choice'].includes(doc.question_type)",
    "description": "Deducted for a wrong answer. Blank answers are never penalised."
   },
   {
@@ -90,7 +110,7 @@
    "fieldname": "sb2",
    "fieldtype": "Section Break",
    "label": "Options",
-   "depends_on": "eval:doc.question_type!='Descriptive'"
+   "depends_on": "eval:['Single Choice','Multiple Choice'].includes(doc.question_type)"
   },
   {
    "fieldname": "options",
@@ -127,11 +147,61 @@
    "fieldtype": "Text",
    "label": "Model Answer",
    "description": "Shown to the reviewer, never to the candidate"
+  },
+  {
+   "fieldname": "sb_code",
+   "fieldtype": "Section Break",
+   "label": "Coding",
+   "depends_on": "eval:doc.question_type=='Coding'",
+   "description": "The candidate's program reads the input and prints the answer."
+  },
+  {
+   "fieldname": "time_limit",
+   "fieldtype": "Int",
+   "label": "Time Limit (Seconds)",
+   "default": "2",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "cb_code",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "memory_limit",
+   "fieldtype": "Int",
+   "label": "Memory Limit (MB)",
+   "default": "256",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "sb_lang",
+   "fieldtype": "Section Break",
+   "label": "Languages",
+   "depends_on": "eval:doc.question_type=='Coding'"
+  },
+  {
+   "fieldname": "languages",
+   "fieldtype": "Table",
+   "label": "Languages Allowed",
+   "options": "Exam Coding Language"
+  },
+  {
+   "fieldname": "sb_test",
+   "fieldtype": "Section Break",
+   "label": "Test Cases",
+   "depends_on": "eval:doc.question_type=='Coding'"
+  },
+  {
+   "fieldname": "test_cases",
+   "fieldtype": "Table",
+   "label": "Test Cases",
+   "options": "Exam Test Case",
+   "description": "Marks come from the test cases passed. Keep some hidden, so nobody can write code only for the samples."
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-30 10:00:00.000000",
+ "modified": "2026-12-31 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "HIRE",
  "name": "Exam Question",

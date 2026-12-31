@@ -12,7 +12,14 @@
   "total_marks",
   "disabled",
   "sb1",
+  "question_selection",
+  "cb_sel",
+  "questions_per_paper",
+  "sb_sets",
+  "question_sets",
+  "sb_fixed",
   "questions",
+  "sb_shuffle",
   "shuffle_questions",
   "cb2",
   "shuffle_options",
@@ -84,11 +91,51 @@
    "label": "Questions"
   },
   {
+   "fieldname": "question_selection",
+   "fieldtype": "Select",
+   "label": "Question Selection",
+   "options": "Same questions for everyone\nRandom from question bank",
+   "default": "Same questions for everyone",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_sel",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "questions_per_paper",
+   "fieldtype": "Int",
+   "label": "Questions in Each Paper",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_sets",
+   "fieldtype": "Section Break",
+   "label": "Random Question Sets",
+   "depends_on": "eval:doc.question_selection=='Random from question bank'",
+   "description": "Every candidate gets the same number of questions, difficulty and marks, but different questions."
+  },
+  {
+   "fieldname": "question_sets",
+   "fieldtype": "Table",
+   "label": "Random Question Sets",
+   "options": "Exam Question Set"
+  },
+  {
+   "fieldname": "sb_fixed",
+   "fieldtype": "Section Break",
+   "label": "Fixed Questions",
+   "description": "These appear in every paper. In a random exam they are optional."
+  },
+  {
    "fieldname": "questions",
    "fieldtype": "Table",
    "label": "Questions",
-   "options": "Exam Paper Question",
-   "reqd": 1
+   "options": "Exam Paper Question"
+  },
+  {
+   "fieldname": "sb_shuffle",
+   "fieldtype": "Section Break"
   },
   {
    "fieldname": "shuffle_questions",
@@ -183,7 +230,7 @@
    "link_fieldname": "exam"
   }
  ],
- "modified": "2026-12-30 10:00:00.000000",
+ "modified": "2026-12-31 14:30:00.000000",
  "modified_by": "Administrator",
  "module": "HIRE",
  "name": "Exam",

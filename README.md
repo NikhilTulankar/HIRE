@@ -5,7 +5,7 @@ A Frappe app for ERPNext and Frappe HR (HRMS), versions 15 and 16.
 1. A candidate applies on HRMS's job application page.
 2. The app scores the applicant against the skills and criteria on the Job Opening. The Job Applicant list is sorted by that score.
 3. Shortlisted applicants are emailed a personal exam link.
-4. The candidate takes a timed exam with single choice, multiple choice and written questions. It starts only with the camera and microphone on.
+4. The candidate takes a timed exam with single choice, multiple choice, written and coding questions. It starts only with the camera and microphone on.
 5. The app marks the exam and writes the result to the Job Applicant. The Applicant Ranking report ranks everyone.
 
 ## Install
@@ -36,6 +36,41 @@ If nginx or a proxy in front of the site sends a `Permissions-Policy` header, it
 3. **Job Opening > Screening and Exam**: tick *Screen Applicants Automatically*, add the skills, set the shortlist score and choose the exam.
 
 Changed the criteria later? Use **Screening > Screen All Applicants Again** on the Job Opening.
+
+## Random question sets
+
+On the **Exam**, set *Question Selection* to *Random from question bank* and say how many questions to pick for each skill, type and difficulty. Every paper has the same number of questions and marks. *Small bank* means the bank has fewer than four times the questions you pick, so papers will overlap a lot. **Preview Sample Papers** shows two examples.
+
+## Import questions from Excel
+
+Open **Import Questions**, download the template, fill it in and upload it. Every row is checked first, and only correct rows are imported. Up to 1,000 rows and 5 MB at a time. Coding questions are added on the Exam Question form.
+
+## Coding questions
+
+Candidates write a complete program that reads the input and prints the answer, in Python, JavaScript, Java or C++. Marks come from the test cases passed; keep some hidden. Hidden tests run in the background after the exam is submitted.
+
+The code runs on [Piston](https://github.com/engineer-man/piston), a free code runner that you host. **Use a separate Linux server or virtual machine for it.** Never install it on the ERPNext server, because it runs code written by strangers.
+
+On that other server, with Docker and cgroup v2:
+
+```bash
+docker run --privileged -v $PWD/piston:/piston -dit --restart unless-stopped \
+  -p 2000:2000 --name piston_api ghcr.io/engineer-man/piston
+
+for p in '"python","version":"3.12.0"' '"node","version":"20.11.1"' '"java","version":"15.0.2"' '"gcc","version":"10.2.0"'; do
+  curl -X POST http://localhost:2000/api/v2/packages -H 'Content-Type: application/json' -d "{\"language\":$p}"
+done
+```
+
+1. In its firewall, allow port 2000 **only** from your ERPNext server. Piston has no password of its own. Docker can bypass `ufw`, so use your cloud provider's firewall or check from another computer that the port is closed.
+2. In **HIRE Settings**, enter the address, such as `http://10.0.0.5:2000`, and press **Test Code Runner**.
+3. On each coding question, press **Test Model Solutions** before using it.
+
+Piston stops programs after 3 seconds unless you raise `PISTON_RUN_TIMEOUT`, so keep *Time Limit* at 3 or less by default. If the runner is down when an exam is submitted, nobody is failed: the attempt goes to *Pending Review*, and **Mark Code Again** retries it.
+
+## Hiring Dashboard
+
+Shows applicants at each stage, exam scores, results by job, and the questions most people get wrong (once a question has five answers). *Hired* counts Job Applicants whose status is Accepted.
 
 ## Screening
 

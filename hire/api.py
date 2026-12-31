@@ -15,7 +15,9 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime, time_diff_in_seconds
 
+from hire import runner
 from hire.attempts import GRACE_SECONDS, digest, finish, paper
+from hire.papers import pick_questions
 
 COUNTED = {
 	"tab_hidden": "Left the exam tab",
@@ -81,13 +83,13 @@ def get_info(token: str):
 		"name": doc.applicant_name,
 		"exam": exam.title,
 		"minutes": cint(exam.duration_minutes) + cint(doc.extra_minutes),
-		"questions": len(exam.questions),
+		"questions": cint(exam.questions_per_paper) or len(exam.questions),
 		"instructions": exam.instructions,
 		"max_violations": cint(exam.max_violations),
 		"auto_submit": exam.on_limit == "Submit exam automatically",
 		"consent_text": frappe.db.get_single_value("HIRE Settings", "consent_text"),
 	}
-	if status in ("Pending Review", "Completed"):
+	if status in ("Marking", "Pending Review", "Completed"):
 		info.update(_closed(doc))
 	return info
 
@@ -143,6 +145,12 @@ def start(token: str, photo: str, consent: int = 0, session: str | None = None):
 				"negative_marks": q["negative_marks"],
 				"word_limit": q["word_limit"],
 				"options": q["options"],
+				"languages": q.get("languages"),
+				"time_limit": q.get("time_limit"),
+				"samples": [
+					{"input": t["input"], "expected": t["expected"]} for t in q.get("tests", []) if t["sample"]
+				],
+				"language": rows[q["id"]].code_language or "",
 				"selected": json.loads(rows[q["id"]].selected_options or "[]"),
 				"answer": rows[q["id"]].answer_text or "",
 			}
@@ -156,8 +164,8 @@ def _deal_paper(doc):
 	exam = frappe.get_doc("Exam", doc.exam)
 	rng = random.SystemRandom()
 	questions = []
-	for row in exam.questions:
-		q = frappe.get_doc("Exam Question", row.question)
+	for name, marks in pick_questions(exam):
+		q = frappe.get_doc("Exam Question", name)
 		options = [{"id": o.name, "text": o.option_text} for o in q.options]
 		if exam.shuffle_options:
 			rng.shuffle(options)
@@ -166,7 +174,7 @@ def _deal_paper(doc):
 				"id": q.name,
 				"type": q.question_type,
 				"text": q.question,
-				"marks": flt(row.marks),
+				"marks": marks,
 				"negative_marks": flt(q.negative_marks),
 				"word_limit": cint(q.word_limit),
 				"options": options,
@@ -175,6 +183,21 @@ def _deal_paper(doc):
 				"model_answer": q.model_answer,
 			}
 		)
+		if q.question_type == "Coding":
+			questions[-1].update(
+				languages=[{"name": row.language, "starter": row.starter_code} for row in q.languages],
+				time_limit=cint(q.time_limit),
+				memory_limit=cint(q.memory_limit),
+				tests=[
+					{
+						"input": t.test_input or "",
+						"expected": t.expected_output or "",
+						"sample": cint(t.is_sample),
+						"marks": flt(t.marks),
+					}
+					for t in q.test_cases
+				],
+			)
 	if exam.shuffle_questions:
 		rng.shuffle(questions)
 	doc.paper_json = json.dumps(
@@ -195,15 +218,21 @@ def _deal_paper(doc):
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
-def save_answer(token: str, session: str, row: str, selected: list | None = None, text: str | None = None):
+def save_answer(
+	token: str,
+	session: str,
+	row: str,
+	selected: list | None = None,
+	text: str | None = None,
+	language: str | None = None,
+):
 	doc, open_ = _running(token, session)
 	if not open_:
 		return _closed(doc)
-	answer = next((a for a in doc.answers if a.name == row), None)
-	if not answer:
-		frappe.throw(_("Question not found."))
-	question = next(q for q in paper(doc)["questions"] if q["id"] == answer.question)
-	if question["type"] == "Descriptive":
+	answer, question = _question(doc, row)
+	if question["type"] == "Coding":
+		values = _code_values(question, language, text)
+	elif question["type"] == "Descriptive":
 		text = (text or "")[:MAX_ANSWER_CHARS]
 		if question["word_limit"] and len(text.split()) > question["word_limit"]:
 			frappe.throw(_("The answer is over the word limit."))
@@ -216,6 +245,33 @@ def save_answer(token: str, session: str, row: str, selected: list | None = None
 		values = {"selected_options": json.dumps(chosen), "answered": int(bool(chosen))}
 	frappe.db.set_value("Exam Attempt Answer", answer.name, values, update_modified=False)
 	return {"saved": True, "seconds_left": _seconds_left(doc)}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def run_code(token: str, session: str, row: str, language: str, text: str):
+	"""Save the code, then try it on the sample tests only."""
+	doc, open_ = _running(token, session)
+	if not open_:
+		return _closed(doc)
+	answer, question = _question(doc, row)
+	if question["type"] != "Coding":
+		frappe.throw(_("Question not found."))
+	frappe.db.set_value(
+		"Exam Attempt Answer", answer.name, _code_values(question, language, text), update_modified=False
+	)
+	key = f"hire-run:{doc.name}"
+	if frappe.cache.get_value(key, expires=True):
+		frappe.throw(_("Please wait a few seconds before running again."))
+	frappe.cache.set_value(key, 1, expires_in_sec=4)
+	# Release the row: the clock, violations and other answers must not wait for the program.
+	frappe.db.commit()  # nosemgrep
+	samples = [t for t in question["tests"] if t["sample"]]
+	try:
+		results = runner.run_tests(language, text, samples, question["time_limit"], question["memory_limit"])
+	except runner.RunnerError:
+		frappe.log_error(title=f"Code runner problem: {doc.name}", message=frappe.get_traceback())
+		return {"unavailable": True, "seconds_left": _seconds_left(doc)}
+	return {"results": results, "seconds_left": _seconds_left(doc)}
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
@@ -267,6 +323,24 @@ def submit(token: str, session: str):
 
 
 # --- helpers -----------------------------------------------------------------
+
+
+def _question(doc, row):
+	answer = next((a for a in doc.answers if a.name == row), None)
+	if not answer:
+		frappe.throw(_("Question not found."))
+	return answer, next(q for q in paper(doc)["questions"] if q["id"] == answer.question)
+
+
+def _code_values(question, language, text):
+	starters = {row["name"]: row["starter"] for row in question["languages"]}
+	if language not in starters:
+		frappe.throw(_("Choose one of the languages allowed for this question."))
+	text = text or ""
+	if len(text) > MAX_ANSWER_CHARS:
+		frappe.throw(_("The code is too long."))
+	written = bool(text.strip()) and text.strip() != (starters[language] or "").strip()
+	return {"answer_text": text, "code_language": language, "answered": int(written)}
 
 
 def _record(doc, event_type, details, counted=False):

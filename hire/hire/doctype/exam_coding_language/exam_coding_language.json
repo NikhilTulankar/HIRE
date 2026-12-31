@@ -1,0 +1,56 @@
+{
+ "actions": [],
+ "creation": "2026-12-31 14:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "fields": [
+  {
+   "fieldname": "language",
+   "fieldtype": "Select",
+   "label": "Language",
+   "options": "Python\nJavaScript\nJava\nC++",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "starter_code",
+   "fieldtype": "Code",
+   "label": "Starter Code",
+   "description": "The candidate sees this. Left blank, a short program that reads the input is filled in.",
+   "ignore_xss_filter": 1
+  },
+  {
+   "fieldname": "model_solution",
+   "fieldtype": "Code",
+   "label": "Model Solution",
+   "description": "HR only. Used by Test Model Solutions.",
+   "ignore_xss_filter": 1
+  },
+  {
+   "fieldname": "has_solution",
+   "fieldtype": "Check",
+   "label": "Has Model Solution",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified_by": "Administrator",
+ "module": "HIRE",
+ "name": "Exam Coding Language",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "field_order": [
+  "language",
+  "starter_code",
+  "model_solution",
+  "has_solution"
+ ],
+ "modified": "2026-12-31 14:00:00.000000"
+}
