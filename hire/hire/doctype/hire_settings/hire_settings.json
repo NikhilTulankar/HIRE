@@ -1,0 +1,61 @@
+{
+ "actions": [],
+ "creation": "2026-12-30 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "retention_days",
+  "consent_text"
+ ],
+ "fields": [
+  {
+   "fieldname": "retention_days",
+   "fieldtype": "Int",
+   "label": "Delete Camera Snapshots After (Days)",
+   "default": "90",
+   "non_negative": 1,
+   "description": "Counted from the day of the exam. 0 keeps them forever."
+  },
+  {
+   "fieldname": "consent_text",
+   "fieldtype": "Small Text",
+   "label": "Consent Text",
+   "default": "I agree that my camera and microphone stay on during this exam, that photos are taken from my camera, and that leaving the exam screen is recorded. This information is used only for this recruitment."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HIRE",
+ "name": "HIRE Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1
+}

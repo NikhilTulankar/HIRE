@@ -1,0 +1,235 @@
+{
+ "actions": [],
+ "creation": "2026-12-30 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "duration_minutes",
+  "pass_percentage",
+  "cb1",
+  "invite_valid_days",
+  "total_marks",
+  "disabled",
+  "sb1",
+  "questions",
+  "shuffle_questions",
+  "cb2",
+  "shuffle_options",
+  "sb2",
+  "descriptive_marking",
+  "cb3",
+  "share_result",
+  "sb3",
+  "max_violations",
+  "on_limit",
+  "cb4",
+  "snapshot_interval",
+  "sb4",
+  "instructions"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Exam Title",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "duration_minutes",
+   "fieldtype": "Int",
+   "label": "Duration (Minutes)",
+   "default": "60",
+   "reqd": 1,
+   "non_negative": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pass_percentage",
+   "fieldtype": "Percent",
+   "label": "Pass Percentage",
+   "default": "50",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "invite_valid_days",
+   "fieldtype": "Int",
+   "label": "Invitation Valid For (Days)",
+   "default": "7",
+   "reqd": 1,
+   "non_negative": 1
+  },
+  {
+   "fieldname": "total_marks",
+   "fieldtype": "Float",
+   "label": "Total Marks",
+   "read_only": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0"
+  },
+  {
+   "fieldname": "sb1",
+   "fieldtype": "Section Break",
+   "label": "Questions"
+  },
+  {
+   "fieldname": "questions",
+   "fieldtype": "Table",
+   "label": "Questions",
+   "options": "Exam Paper Question",
+   "reqd": 1
+  },
+  {
+   "fieldname": "shuffle_questions",
+   "fieldtype": "Check",
+   "label": "Shuffle Questions",
+   "default": "1"
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "shuffle_options",
+   "fieldtype": "Check",
+   "label": "Shuffle Options",
+   "default": "1"
+  },
+  {
+   "fieldname": "sb2",
+   "fieldtype": "Section Break",
+   "label": "Marking and Result"
+  },
+  {
+   "fieldname": "descriptive_marking",
+   "fieldtype": "Select",
+   "label": "Descriptive Answers",
+   "options": "Reviewer confirms marks\nAutomatic from keywords",
+   "default": "Reviewer confirms marks",
+   "reqd": 1,
+   "description": "Reviewer: keyword marks are filled in as a suggestion and HR finalises the result. Automatic: keyword marks count straight away and the result is instant."
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "share_result",
+   "fieldtype": "Check",
+   "label": "Share Result With Candidate",
+   "default": "0",
+   "description": "Shows and emails the score once the result is final"
+  },
+  {
+   "fieldname": "sb3",
+   "fieldtype": "Section Break",
+   "label": "Proctoring"
+  },
+  {
+   "fieldname": "max_violations",
+   "fieldtype": "Int",
+   "label": "Allowed Violations",
+   "default": "3",
+   "non_negative": 1,
+   "description": "Leaving the tab or window, leaving full screen, or losing the camera or microphone. The next one after this ends the exam."
+  },
+  {
+   "fieldname": "on_limit",
+   "fieldtype": "Select",
+   "label": "When Exceeded",
+   "options": "Submit exam automatically\nFlag for review only",
+   "default": "Submit exam automatically",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "snapshot_interval",
+   "fieldtype": "Int",
+   "label": "Camera Snapshot Every (Seconds)",
+   "default": "30",
+   "non_negative": 1,
+   "description": "Minimum 10. 0 keeps only the photo taken at the start."
+  },
+  {
+   "fieldname": "sb4",
+   "fieldtype": "Section Break",
+   "label": "Instructions"
+  },
+  {
+   "fieldname": "instructions",
+   "fieldtype": "Text Editor",
+   "label": "Instructions for Candidate"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [
+  {
+   "group": "Attempts",
+   "link_doctype": "Exam Attempt",
+   "link_fieldname": "exam"
+  }
+ ],
+ "modified": "2026-12-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HIRE",
+ "name": "Exam",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "HR User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:title",
+ "naming_rule": "By fieldname",
+ "allow_rename": 1,
+ "track_changes": 1
+}

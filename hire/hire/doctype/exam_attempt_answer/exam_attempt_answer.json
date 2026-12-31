@@ -1,0 +1,100 @@
+{
+ "actions": [],
+ "creation": "2026-12-30 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "question",
+  "question_type",
+  "selected_options",
+  "answer_text",
+  "answered",
+  "marks",
+  "auto_marks",
+  "awarded_marks",
+  "reviewer_comment"
+ ],
+ "fields": [
+  {
+   "fieldname": "question",
+   "fieldtype": "Link",
+   "label": "Question",
+   "options": "Exam Question",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "question_type",
+   "fieldtype": "Data",
+   "label": "Type",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "selected_options",
+   "fieldtype": "Small Text",
+   "label": "Selected Options",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "answer_text",
+   "fieldtype": "Code",
+   "label": "Answer",
+   "read_only": 1,
+   "print_hide": 1,
+   "ignore_xss_filter": 1
+  },
+  {
+   "fieldname": "answered",
+   "fieldtype": "Check",
+   "label": "Answered",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "marks",
+   "fieldtype": "Float",
+   "label": "Maximum Marks",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "auto_marks",
+   "fieldtype": "Float",
+   "label": "System Marks",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "awarded_marks",
+   "fieldtype": "Float",
+   "label": "Awarded Marks",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "reviewer_comment",
+   "fieldtype": "Small Text",
+   "label": "Reviewer Comment"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HIRE",
+ "name": "Exam Attempt Answer",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

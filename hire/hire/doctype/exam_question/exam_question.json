@@ -1,0 +1,185 @@
+{
+ "actions": [],
+ "creation": "2026-12-30 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "question_type",
+  "skill",
+  "cb1",
+  "marks",
+  "negative_marks",
+  "disabled",
+  "sb1",
+  "title",
+  "question",
+  "sb2",
+  "options",
+  "sb3",
+  "word_limit",
+  "keywords",
+  "cb2",
+  "model_answer"
+ ],
+ "fields": [
+  {
+   "fieldname": "question_type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Single Choice\nMultiple Choice\nDescriptive",
+   "default": "Single Choice",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "skill",
+   "fieldtype": "Link",
+   "label": "Skill",
+   "options": "Skill",
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "marks",
+   "fieldtype": "Float",
+   "label": "Marks",
+   "default": "1",
+   "reqd": 1,
+   "non_negative": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "negative_marks",
+   "fieldtype": "Float",
+   "label": "Negative Marks",
+   "default": "0",
+   "non_negative": 1,
+   "depends_on": "eval:doc.question_type!='Descriptive'",
+   "description": "Deducted for a wrong answer. Blank answers are never penalised."
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0"
+  },
+  {
+   "fieldname": "sb1",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Short Title",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Seen by HR only"
+  },
+  {
+   "fieldname": "question",
+   "fieldtype": "Text Editor",
+   "label": "Question",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb2",
+   "fieldtype": "Section Break",
+   "label": "Options",
+   "depends_on": "eval:doc.question_type!='Descriptive'"
+  },
+  {
+   "fieldname": "options",
+   "fieldtype": "Table",
+   "label": "Options",
+   "options": "Exam Question Option"
+  },
+  {
+   "fieldname": "sb3",
+   "fieldtype": "Section Break",
+   "label": "Marking Guide",
+   "depends_on": "eval:doc.question_type=='Descriptive'"
+  },
+  {
+   "fieldname": "word_limit",
+   "fieldtype": "Int",
+   "label": "Word Limit",
+   "default": "0",
+   "non_negative": 1,
+   "description": "0 means no limit. The candidate sees a live count, and extra words are not accepted."
+  },
+  {
+   "fieldname": "keywords",
+   "fieldtype": "Small Text",
+   "label": "Expected Keywords",
+   "description": "One per line. Use | between alternatives, for example: index | indexing. Suggested marks are the share of lines found."
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "model_answer",
+   "fieldtype": "Text",
+   "label": "Model Answer",
+   "description": "Shown to the reviewer, never to the candidate"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HIRE",
+ "name": "Exam Question",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "HR User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:Q-{#####}",
+ "naming_rule": "Expression",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "title,skill,question_type",
+ "track_changes": 1
+}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<meta name="referrer" content="no-referrer">
+	<title>{{ _("Online assessment") }}</title>
+	<link rel="stylesheet" href="/assets/hire/css/exam.css?v={{ version }}">
+</head>
+<body data-csrf="{{ csrf_token }}">
+	<noscript><p class="page">{{ _("Please turn on JavaScript to take this exam.") }}</p></noscript>
+
+	<main id="intro" class="page" hidden>
+		<p id="hello" class="muted"></p>
+		<h1 id="exam-title"></h1>
+		<p id="facts" class="facts"></p>
+		<div id="instructions" class="rich"></div>
+
+		<h2>{{ _("Rules") }}</h2>
+		<ul id="rules"></ul>
+
+		<h2>{{ _("Camera and microphone") }}</h2>
+		<div class="check">
+			<div class="preview"><video id="preview" muted playsinline aria-label="{{ _('Your camera') }}"></video><span id="preview-note">{{ _("Camera is off") }}</span></div>
+			<div>
+				<ul class="devices">
+					<li id="cam-state" data-ok="0">{{ _("Camera not allowed yet") }}</li>
+					<li id="mic-state" data-ok="0">{{ _("Microphone not allowed yet") }}</li>
+				</ul>
+				<div class="meter" role="img" aria-label="{{ _('Microphone level') }}"><i id="meter"></i></div>
+				<button id="allow" type="button" class="secondary">{{ _("Allow camera and microphone") }}</button>
+			</div>
+		</div>
+		<p id="device-error" class="error" role="alert"></p>
+
+		<label class="consent"><input id="consent" type="checkbox"> <span id="consent-text"></span></label>
+		<button id="start" type="button" disabled>{{ _("Start exam") }}</button>
+		<p id="start-error" class="error" role="alert"></p>
+	</main>
+
+	<main id="message" class="page" hidden>
+		<h1 id="message-title"></h1>
+		<p id="message-body"></p>
+	</main>
+
+	<div id="exam" hidden>
+		<header>
+			<strong id="bar-title"></strong>
+			<span id="save-state" role="status"></span>
+			<span id="warnings"></span>
+			<span id="timer" role="timer"></span>
+			<button id="finish" type="button">{{ _("Submit exam") }}</button>
+		</header>
+		<div class="layout">
+			<nav aria-label="{{ _('Questions') }}"><div id="numbers"></div><p id="progress" class="muted"></p></nav>
+			<section id="question" tabindex="-1">
+				<div class="qhead"><h2 id="q-title"></h2><span id="q-marks" class="muted"></span></div>
+				<div id="q-text" class="rich"></div>
+				<div id="q-answer"></div>
+				<div class="steps">
+					<button id="prev" type="button" class="secondary">{{ _("Previous") }}</button>
+					<button id="clear" type="button" class="plain">{{ _("Clear answer") }}</button>
+					<button id="next" type="button">{{ _("Next") }}</button>
+				</div>
+			</section>
+			<aside><video id="live" muted playsinline aria-label="{{ _('Your camera') }}"></video><p class="muted">{{ _("Camera and microphone are on") }}</p></aside>
+		</div>
+	</div>
+
+	<div id="cover" role="alertdialog" aria-modal="true" aria-labelledby="cover-title" hidden>
+		<div>
+			<h2 id="cover-title"></h2>
+			<p id="cover-body"></p>
+			<p id="cover-error" class="error" role="alert"></p>
+			<button id="cover-main" type="button"></button>
+			<button id="cover-back" type="button" class="secondary" hidden>{{ _("Go back") }}</button>
+		</div>
+	</div>
+	<script src="/assets/hire/js/exam.js?v={{ version }}"></script>
+</body>
+</html>

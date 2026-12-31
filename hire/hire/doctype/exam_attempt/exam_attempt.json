@@ -1,0 +1,361 @@
+{
+ "actions": [],
+ "creation": "2026-12-30 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "job_applicant",
+  "applicant_name",
+  "email_id",
+  "job_opening",
+  "cb1",
+  "exam",
+  "status",
+  "valid_until",
+  "extra_minutes",
+  "invite_sent_on",
+  "sb1",
+  "percentage",
+  "result",
+  "cb2",
+  "obtained_marks",
+  "total_marks",
+  "cb3",
+  "evaluated_by",
+  "evaluated_on",
+  "sb2",
+  "started_on",
+  "ends_on",
+  "submitted_on",
+  "cb4",
+  "submit_reason",
+  "violation_count",
+  "consent_on",
+  "ip_address",
+  "sb3",
+  "answer_sheet",
+  "sb4",
+  "answers",
+  "sb5",
+  "proctoring",
+  "paper_json",
+  "token_hash",
+  "session_hash"
+ ],
+ "fields": [
+  {
+   "fieldname": "job_applicant",
+   "fieldtype": "Link",
+   "label": "Job Applicant",
+   "options": "Job Applicant",
+   "reqd": 1,
+   "set_only_once": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "applicant_name",
+   "fieldtype": "Data",
+   "label": "Applicant Name",
+   "fetch_from": "job_applicant.applicant_name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "email_id",
+   "fieldtype": "Data",
+   "label": "Email",
+   "fetch_from": "job_applicant.email_id",
+   "read_only": 1,
+   "options": "Email"
+  },
+  {
+   "fieldname": "job_opening",
+   "fieldtype": "Link",
+   "label": "Job Opening",
+   "options": "Job Opening",
+   "fetch_from": "job_applicant.job_title",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "exam",
+   "fieldtype": "Link",
+   "label": "Exam",
+   "options": "Exam",
+   "reqd": 1,
+   "set_only_once": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Invited\nIn Progress\nPending Review\nCompleted\nExpired\nCancelled",
+   "default": "Invited",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "valid_until",
+   "fieldtype": "Datetime",
+   "label": "Invitation Valid Until"
+  },
+  {
+   "fieldname": "extra_minutes",
+   "fieldtype": "Int",
+   "label": "Extra Time (Minutes)",
+   "default": "0",
+   "non_negative": 1,
+   "description": "For candidates who need additional time. Set before they start."
+  },
+  {
+   "fieldname": "invite_sent_on",
+   "fieldtype": "Datetime",
+   "label": "Invitation Emailed On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb1",
+   "fieldtype": "Section Break",
+   "label": "Result"
+  },
+  {
+   "fieldname": "percentage",
+   "fieldtype": "Percent",
+   "label": "Score",
+   "in_list_view": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "result",
+   "fieldtype": "Select",
+   "label": "Result",
+   "options": "\nPass\nFail",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "obtained_marks",
+   "fieldtype": "Float",
+   "label": "Marks Obtained",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "total_marks",
+   "fieldtype": "Float",
+   "label": "Total Marks",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "evaluated_by",
+   "fieldtype": "Link",
+   "label": "Finalised By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "evaluated_on",
+   "fieldtype": "Datetime",
+   "label": "Finalised On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb2",
+   "fieldtype": "Section Break",
+   "label": "Session"
+  },
+  {
+   "fieldname": "started_on",
+   "fieldtype": "Datetime",
+   "label": "Started On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "ends_on",
+   "fieldtype": "Datetime",
+   "label": "Ends On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "submitted_on",
+   "fieldtype": "Datetime",
+   "label": "Submitted On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "submit_reason",
+   "fieldtype": "Data",
+   "label": "Submitted By",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "violation_count",
+   "fieldtype": "Int",
+   "label": "Violations",
+   "default": "0",
+   "in_list_view": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "consent_on",
+   "fieldtype": "Datetime",
+   "label": "Camera and Microphone Consent On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "ip_address",
+   "fieldtype": "Data",
+   "label": "IP Address",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb3",
+   "fieldtype": "Section Break",
+   "label": "Answer Sheet"
+  },
+  {
+   "fieldname": "answer_sheet",
+   "fieldtype": "HTML",
+   "label": "Answer Sheet"
+  },
+  {
+   "fieldname": "sb4",
+   "fieldtype": "Section Break",
+   "label": "Marks"
+  },
+  {
+   "fieldname": "answers",
+   "fieldtype": "Table",
+   "label": "Marks",
+   "options": "Exam Attempt Answer",
+   "cannot_add_rows": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb5",
+   "fieldtype": "Section Break",
+   "label": "Proctoring Record"
+  },
+  {
+   "fieldname": "proctoring",
+   "fieldtype": "HTML",
+   "label": "Proctoring Record"
+  },
+  {
+   "fieldname": "paper_json",
+   "fieldtype": "Code",
+   "label": "Paper",
+   "hidden": 1,
+   "print_hide": 1,
+   "report_hide": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "token_hash",
+   "fieldtype": "Data",
+   "label": "Token Hash",
+   "hidden": 1,
+   "print_hide": 1,
+   "report_hide": 1,
+   "search_index": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "session_hash",
+   "fieldtype": "Data",
+   "label": "Session Hash",
+   "hidden": 1,
+   "print_hide": 1,
+   "report_hide": 1,
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HIRE",
+ "name": "Exam Attempt",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "HR User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:EXAM-{YYYY}-{#####}",
+ "naming_rule": "Expression",
+ "title_field": "applicant_name",
+ "track_changes": 1
+}

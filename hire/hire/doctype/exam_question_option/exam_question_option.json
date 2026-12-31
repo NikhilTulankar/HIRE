@@ -1,0 +1,41 @@
+{
+ "actions": [],
+ "creation": "2026-12-30 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "option_text",
+  "is_correct"
+ ],
+ "fields": [
+  {
+   "fieldname": "option_text",
+   "fieldtype": "Small Text",
+   "label": "Option",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 8
+  },
+  {
+   "fieldname": "is_correct",
+   "fieldtype": "Check",
+   "label": "Correct",
+   "in_list_view": 1,
+   "columns": 2,
+   "default": "0"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HIRE",
+ "name": "Exam Question Option",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}
