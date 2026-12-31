@@ -219,7 +219,7 @@ def mark_code(attempt):
 			if row.question_type == "Coding" and row.answered:
 				q = questions[row.question]
 				results[row.name] = runner.run_tests(
-					row.code_language, row.answer_text, q["tests"], q["time_limit"], q["memory_limit"]
+					row.code_language, row.answer_text, q["tests"], q["time_limit"], q["memory_limit"], patience=8
 				)
 	except runner.RunnerError as e:
 		note = _("Code could not be marked: {0}. Press Mark Code Again, or enter the marks yourself.").format(e)

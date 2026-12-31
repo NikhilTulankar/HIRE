@@ -10,7 +10,7 @@ from hire import api, attempts, dashboard, importer, papers, runner
 from hire.tests.test_hiring import TestFlow, ensure, photo
 
 
-def fake_piston(method, path, payload=None, timeout=30):
+def fake_piston(method, action, payload=None, **kwargs):
 	"""Stands in for the server: the 'code' says how to turn input into output."""
 	code, stdin = payload["files"][0]["content"], payload["stdin"]
 	if "crash" in code:
@@ -152,6 +152,29 @@ class TestCoding(Base):
 			api.save_answer(self.token, self.session, self.row, text="x", language="C++")
 		api.save_answer(self.token, self.session, self.row, text=runner.STARTERS["Python"], language="Python")
 		self.assertFalse(self.result().answers[0].answered)
+
+	def test_addresses(self):
+		hosted = "https://api.example.com/api/v2/piston"
+		self.assertEqual(runner.address("http://10.0.0.5:2000/", "execute"), "http://10.0.0.5:2000/api/v2/execute")
+		self.assertEqual(runner.address(hosted + "/", "execute"), hosted + "/execute")
+
+	def test_busy_service_is_retried_then_reported(self):
+		class Reply:
+			headers = {"Retry-After": "1"}
+
+			def __init__(self, status):
+				self.status_code = status
+
+			def json(self):
+				return {"message": "slow down"} if self.status_code == 429 else {"run": {"stdout": "1", "code": 0}}
+
+		tests = [{"input": "", "expected": "1"}]
+		with patch("hire.runner.time.sleep"), patch("hire.runner.requests.request") as send:
+			send.side_effect = [Reply(429), Reply(429), Reply(200)]
+			self.assertTrue(runner.run_tests("Python", "x", tests, 2, 128, patience=2)[0]["passed"])
+			send.side_effect = [Reply(429), Reply(429)]
+			with self.assertRaises(runner.RunnerError):
+				runner.run_tests("Python", "x", tests, 2, 128)
 
 	def test_failures_are_explained(self):
 		tests = [{"input": "1", "expected": "1"}]

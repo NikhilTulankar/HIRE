@@ -1,4 +1,6 @@
-"""Runs candidates' code on a separate Piston server. Code never runs on this one."""
+"""Runs candidates' code on a Piston server, or a service that works like one. Never on this server."""
+
+import time
 
 import frappe
 import requests
@@ -29,7 +31,14 @@ def is_configured():
 	return bool(frappe.db.get_single_value("HIRE Settings", "runner_url"))
 
 
-def _call(method, path, payload=None, timeout=30):
+def address(url, action):
+	"""A plain server address gets Piston's usual path. One that already has an API path keeps it."""
+	url = url.strip().rstrip("/")
+	return f"{url}/{action}" if "/api/" in url else f"{url}/api/v2/{action}"
+
+
+def _call(method, action, payload=None, timeout=30, patience=1):
+	"""`patience` is how many times to wait when the service says we are sending too fast."""
 	settings = frappe.get_cached_doc("HIRE Settings")
 	if not settings.runner_url:
 		raise RunnerError("No code runner is set up")
@@ -38,9 +47,18 @@ def _call(method, path, payload=None, timeout=30):
 	if key:
 		headers["Authorization"] = key
 	try:
-		res = requests.request(
-			method, settings.runner_url.rstrip("/") + path, json=payload, headers=headers, timeout=(5, timeout)
-		)
+		for left in range(patience, -1, -1):
+			res = requests.request(
+				method,
+				address(settings.runner_url, action),
+				json=payload,
+				headers=headers,
+				timeout=(5, timeout),
+				allow_redirects=False,
+			)
+			if res.status_code != 429 or not left:
+				break
+			time.sleep(min(max(cint(res.headers.get("Retry-After")), 3), 20))
 		data = res.json()
 	except (requests.RequestException, ValueError) as e:
 		raise RunnerError(f"Code runner did not answer: {type(e).__name__}") from e
@@ -55,14 +73,14 @@ def clean(text):
 	return "\n".join(line.rstrip() for line in (text or "").replace("\r\n", "\n").rstrip().split("\n"))
 
 
-def run_one(language, code, stdin, seconds, memory_mb):
+def run_one(language, code, stdin, seconds, memory_mb, patience=1):
 	name, filename = LANGUAGES[language]
 	limit = cint(memory_mb) * 1024 * 1024
 	if language == "Java":
 		limit = -1  # The JVM reserves far more memory than it uses, and would not start.
 	data = _call(
 		"POST",
-		"/api/v2/execute",
+		"execute",
 		{
 			"language": name,
 			"version": "*",
@@ -72,24 +90,27 @@ def run_one(language, code, stdin, seconds, memory_mb):
 			"run_memory_limit": limit,
 		},
 		timeout=cint(seconds) + 20,
+		patience=patience,
 	)
 	built = data.get("compile") or {}
 	if built.get("code") or built.get("signal"):
 		return {"output": "", "error": (built.get("stderr") or built.get("output") or _("Could not compile"))[:MAX_OUTPUT]}
 	run = data.get("run") or {}
+	if run.get("status") == "XX":
+		raise RunnerError("Code runner had an internal error")
 	error = ""
-	if run.get("signal"):
-		error = _("Stopped: it took too long or used too much memory.")
+	if run.get("signal") or run.get("status") in ("TO", "OL"):
+		error = _("Stopped: it took too long, used too much memory or printed too much.")
 	elif run.get("code"):
 		error = run.get("stderr") or _("The program ended with an error.")
 	# Compared in full. Only what is stored and shown is shortened.
 	return {"output": run.get("stdout") or "", "error": error[-MAX_OUTPUT:]}
 
 
-def run_tests(language, code, tests, seconds, memory_mb):
+def run_tests(language, code, tests, seconds, memory_mb, patience=1):
 	results = []
 	for test in tests:
-		got = run_one(language, code, test["input"], seconds, memory_mb)
+		got = run_one(language, code, test["input"], seconds, memory_mb, patience)
 		results.append(
 			{
 				"input": test["input"],
@@ -106,7 +127,7 @@ def run_tests(language, code, tests, seconds, memory_mb):
 def test_connection():
 	frappe.has_permission("HIRE Settings", "write", throw=True)
 	try:
-		found = {r["language"] for r in _call("GET", "/api/v2/runtimes")}
+		found = {r["language"] for r in _call("GET", "runtimes")}
 	except RunnerError as e:
 		frappe.throw(str(e))
 	return {name: piston in found for name, (piston, _file) in LANGUAGES.items()}
