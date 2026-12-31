@@ -49,7 +49,21 @@ Open **Import Questions**, download the template, fill it in and upload it. Ever
 
 Candidates write a complete program that reads the input and prints the answer, in Python, JavaScript, Java or C++. Marks come from the test cases passed; keep some hidden. Hidden tests run in the background after the exam is submitted.
 
-The code runs on [Piston](https://github.com/engineer-man/piston), a free code runner that you host. **Use a separate Linux server or virtual machine for it.** Never install it on the ERPNext server, because it runs code written by strangers.
+The code runs on another service. Choose one:
+
+### Option 1: OnlineCompiler.io (no server needed)
+
+[OnlineCompiler.io](https://onlinecompiler.io) accepts Piston's requests. In December 2026 its free plan allowed commercial use, 50,000 runs a month and 60 runs a minute. Each test case is one run.
+
+1. Sign up there and copy your API key.
+2. In **HIRE Settings**, set *Code Runner Address* to `https://api.onlinecompiler.io/api/v2/piston`, paste the key into *Access Key*, save, and press **Test Code Runner**.
+3. Say in the consent text that code is processed by this company. Candidates' code and all test cases are sent to it; names and emails are not.
+
+The free plan promises no uptime. HIRE waits and retries when the limit per minute is reached, but many candidates submitting together will be marked slowly. It uses its own memory limit of 512 MB.
+
+### Option 2: your own Piston server
+
+[Piston](https://github.com/engineer-man/piston) is a free code runner that you host. **Use a separate Linux server or virtual machine for it.** Never install it on the ERPNext server, because it runs code written by strangers.
 
 On that other server, with Docker and cgroup v2:
 
