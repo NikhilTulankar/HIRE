@@ -98,6 +98,12 @@ Skills are looked for in the Key Skills answer, and in the text of a PDF, Word (
 
 *Why This Score* on the applicant lists what matched. *HR Decision* overrides the status, and choosing Shortlist sends the exam link.
 
+## Emails to candidates
+
+Write the invitation and result emails in **HIRE Settings > Candidate Emails**. The saved subject and message are what candidates receive, with placeholders such as `{{ name }}` and `{{ exam }}` filled in for each one. The invitation must contain `{{ button }}` or `{{ link }}`. Use **Preview** and **Send Test Email** before real invitations go out. *Send From* chooses the Email Account.
+
+A change applies to emails sent after you save it. Emails already sent stay as they were.
+
 ## Results
 
 - Choice questions are marked at once. Multiple choice needs the exact set of correct options.

@@ -10,12 +10,13 @@ from frappe.utils import (
 	add_to_date,
 	cint,
 	flt,
-	format_datetime,
 	get_datetime,
 	get_url,
 	now_datetime,
 	today,
 )
+
+from hire import emails
 
 SYSTEM_FIELDS = (
 	"status",
@@ -72,40 +73,8 @@ def exam_link(token):
 	return get_url(f"/exam#{token}")
 
 
-def send_mail(doc, subject, template, args):
-	"""Email trouble must not undo screening or a submitted exam."""
-	try:
-		frappe.sendmail(
-			recipients=[doc.email_id],
-			subject=subject,
-			template=template,
-			args=args,
-			reference_doctype=doc.doctype,
-			reference_name=doc.name,
-		)
-		return True
-	except Exception:
-		frappe.clear_last_message()
-		# A plain traceback: one with variables would write the secret link to the log.
-		frappe.log_error(title=f"Exam email not sent: {doc.name}", message=frappe.get_traceback())
-		return False
-
-
 def email_invitation(doc, token):
-	exam = frappe.get_cached_doc("Exam", doc.exam)
-	sent = send_mail(
-		doc,
-		_("Online assessment: {0}").format(exam.title),
-		"exam_invitation",
-		{
-			"name": doc.applicant_name,
-			"exam": exam.title,
-			"role": frappe.db.get_value("Job Opening", doc.job_opening, "job_title"),
-			"minutes": cint(exam.duration_minutes) + cint(doc.extra_minutes),
-			"valid_until": format_datetime(doc.valid_until),
-			"link": exam_link(token),
-		},
-	)
+	sent = emails.send_invitation(doc, exam_link(token))
 	if sent:
 		doc.db_set("invite_sent_on", now_datetime(), update_modified=False)
 	return sent
@@ -246,17 +215,7 @@ def mark_code(attempt):
 
 def email_result(doc):
 	if frappe.db.get_value("Exam", doc.exam, "share_result"):
-		send_mail(
-			doc,
-			_("Your assessment result: {0}").format(doc.exam),
-			"exam_result",
-			{
-				"name": doc.applicant_name,
-				"exam": doc.exam,
-				"percentage": f"{flt(doc.percentage):g}",
-				"result": doc.result,
-			},
-		)
+		emails.send_result(doc)
 
 
 # --- buttons on the Exam Attempt form ----------------------------------------

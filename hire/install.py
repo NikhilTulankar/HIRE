@@ -4,6 +4,8 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
+from hire import emails
+
 MODULE = "HIRE"
 QUALIFICATIONS = "\nHigh School\nDiploma\nBachelor's\nMaster's\nDoctorate"
 WEB_FORM = "job-application"
@@ -266,6 +268,7 @@ def setup():
 	sort_applicants_by_score()
 	show_scores_in_list()
 	extend_job_application_form()
+	emails.fill_blank_settings()
 
 
 def sort_applicants_by_score():

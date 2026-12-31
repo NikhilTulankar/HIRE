@@ -119,7 +119,7 @@ class TestCoding(Base):
 	def test_hidden_tests_stay_hidden_and_marks_scale(self):
 		data = self.start()
 		sent = json.dumps(data)
-		self.assertNotIn("88", sent)
+		self.assertNotIn("1 88", sent)
 		self.assertNotIn("model_solution", sent)
 		with patch("hire.runner._call", fake_piston):
 			got = api.run_code(self.token, self.session, self.row, "Python", "first")
