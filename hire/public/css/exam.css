@@ -64,10 +64,40 @@ aside video { width: 100%; aspect-ratio: 4/3; object-fit: cover; background: var
 #cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.5rem; background: var(--ink); }
 #cover > div { max-width: 32rem; background: var(--card); padding: 2rem; border-radius: 8px; }
 #cover h2 { margin: 0 0 .5rem; font-size: 1.4rem; }
+/* Coding questions: the question on the left, the editor on the right */
+.layout.code { grid-template-columns: 24rem minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; gap: 0 2rem; max-width: 100rem; }
+.layout.code #question { display: contents; }
+.layout.code nav { grid-area: 1 / 1; margin-bottom: 1.25rem; }
+.layout.code #numbers { grid-template-columns: repeat(8, 1fr); }
+.layout.code .qhead { grid-area: 2 / 1; }
+.layout.code #q-text { grid-area: 3 / 1; font-size: 1.05rem; }
+.layout.code aside { grid-area: 4 / 1; max-width: 10rem; }
+.layout.code #q-answer { grid-area: 1 / 2 / 5 / 3; }
+.layout.code .steps { grid-area: 5 / 2; }
+.codebar { display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem; }
+.codebar select { font: inherit; padding: .4rem .6rem; border: 1px solid #8896a3; border-radius: 6px; background: #fff; color: inherit; }
+.editor { display: flex; height: 22rem; border: 1px solid #8896a3; border-radius: 6px; overflow: hidden; background: #fff; }
+.editor:focus-within { outline: 3px solid #e09a1a; outline-offset: 2px; }
+.editor pre, .editor textarea { margin: 0; padding: .8rem; font: 15px/1.55 ui-monospace, Consolas, "DejaVu Sans Mono", monospace; tab-size: 4; white-space: pre; border: 0; border-radius: 0; }
+.editor .gutter { flex: none; min-width: 3rem; text-align: right; color: #5b6874; background: var(--page); overflow: hidden; }
+.stack { position: relative; flex: 1; min-width: 0; }
+.stack .colors, .stack textarea { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
+.stack .colors { overflow: hidden; pointer-events: none; }
+.stack textarea { color: transparent; caret-color: var(--ink); background: none; resize: none; overflow: auto; outline: none; }
+.stack textarea::selection { background: #b9d3ee80; }
+.tk { color: #8a2f7a; } .ts { color: #1c6b48; } .tc { color: #5b6874; } .tn { color: #9a4a00; }
+.results h3 { font-size: 1.05rem; margin: 1.25rem 0 .5rem; }
+.scroll { overflow-x: auto; }
+.results table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.results th, .results td { text-align: left; vertical-align: top; padding: .5rem .75rem; border: 1px solid var(--line); }
+.results th { background: var(--page); }
+.results pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.5 ui-monospace, Consolas, "DejaVu Sans Mono", monospace; }
+.pass { color: var(--ok); font-weight: 600; white-space: nowrap; } .fail { color: var(--bad); font-weight: 600; white-space: nowrap; }
 @media (max-width: 1000px) {
 	.layout { grid-template-columns: minmax(0, 1fr) 9rem; gap: 1.25rem; }
 	nav { grid-column: 1 / -1; }
 	#numbers { grid-template-columns: repeat(auto-fill, minmax(2.8rem, 1fr)); }
 }
+@media (max-width: 900px) { .layout.code { display: block; } .layout.code #question { display: block; } .layout.code aside { display: none; } }
 @media (max-width: 600px) { .check { grid-template-columns: 1fr; } .page { padding-top: 1.5rem; } }
 @media print { body { display: none; } }

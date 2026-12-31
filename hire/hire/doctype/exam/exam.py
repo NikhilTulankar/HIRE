@@ -3,6 +3,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, flt
 
+from hire import papers, runner
+
 
 class Exam(Document):
 	def validate(self):
@@ -12,6 +14,21 @@ class Exam(Document):
 			frappe.throw(_("Pass Percentage must be between 0 and 100."))
 		if self.snapshot_interval and cint(self.snapshot_interval) < 10:
 			frappe.throw(_("Camera snapshots can be taken at most every 10 seconds."))
+		self.validate_questions()
+		if self.question_selection == papers.RANDOM:
+			if not self.question_sets:
+				frappe.throw(_("Add at least one random question set."))
+			papers.validate_sets(self)
+		else:
+			self.set("question_sets", [])
+			if not self.questions:
+				frappe.throw(_("Add at least one question."))
+		self.set_totals()
+		kinds = {row.question_type for row in [*self.questions, *self.question_sets]}
+		if "Coding" in kinds and not runner.is_configured():
+			frappe.throw(_("Coding questions need a code runner. Set it up in HIRE Settings first."))
+
+	def validate_questions(self):
 		seen = set()
 		for row in self.questions:
 			if row.question in seen:
@@ -24,4 +41,9 @@ class Exam(Document):
 				frappe.throw(_("Row {0}: question {1} is disabled.").format(row.idx, row.question))
 			row.question_type = question.question_type
 			row.marks = flt(row.marks) or question.marks
-		self.total_marks = sum(flt(row.marks) for row in self.questions)
+
+	def set_totals(self):
+		self.questions_per_paper = len(self.questions) + sum(cint(row.pick) for row in self.question_sets)
+		self.total_marks = sum(flt(row.marks) for row in self.questions) + sum(
+			cint(row.pick) * flt(row.marks) for row in self.question_sets
+		)

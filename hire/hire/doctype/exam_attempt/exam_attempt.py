@@ -16,7 +16,7 @@ class ExamAttempt(Document):
 			{
 				"job_applicant": self.job_applicant,
 				"exam": self.exam,
-				"status": ("in", ["Invited", "In Progress", "Pending Review"]),
+				"status": ("in", ["Invited", "In Progress", "Marking", "Pending Review"]),
 			},
 		)
 		if active:

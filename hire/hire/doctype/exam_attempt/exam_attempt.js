@@ -43,8 +43,13 @@ frappe.ui.form.on("Exam Attempt", {
 					run(frm, "cancel")
 				)
 			);
+		if (status === "Marking")
+			frm.set_intro(__("The candidate's code is being tested. Reload in a minute."), "blue");
 		if (status === "Pending Review") {
-			frm.set_intro(__("Check the suggested marks for written answers under Marks, then finalise."), "blue");
+			if (frm.doc.marking_note) {
+				frm.set_intro(frappe.utils.escape_html(frm.doc.marking_note), "orange");
+				button(__("Mark Code Again"), () => run(frm, "mark_code_again"));
+			} else frm.set_intro(__("Check the suggested marks for written answers under Marks, then finalise."), "blue");
 			frm.add_custom_button(__("Finalise Result"), async () => {
 				if (frm.is_dirty()) await frm.save();
 				frappe.confirm(__("Finalise the result at {0}%?", [frm.doc.percentage]), () => run(frm, "finalise"));
@@ -76,7 +81,17 @@ async function show_review(frm) {
 		.map((q, i) => {
 			const a = rows[q.id] || {};
 			let body;
-			if (q.type === "Descriptive") {
+			if (q.type === "Coding") {
+				const tests = JSON.parse(a.code_results || "[]");
+				const pre = (s) => `<pre class="mb-0">${esc(s)}</pre>`;
+				body = a.answered
+					? `<div class="text-muted small mb-1">${esc(a.code_language)}</div><pre class="border rounded p-3">${esc(a.answer_text)}</pre>`
+					: `<span class="text-muted">${__("Not answered")}</span>`;
+				if (tests.length)
+					body += `<table class="table table-bordered table-sm mt-2"><thead><tr><th>${__("Input")}</th><th>${__("Expected")}</th><th>${__("Output")}</th><th>${__("Result")}</th></tr></thead><tbody>${tests
+						.map((t) => `<tr><td>${pre(t.input)}</td><td>${pre(t.expected)}</td><td>${pre(t.error || t.output)}</td><td><span class="indicator-pill ${t.passed ? "green" : "red"}">${t.passed ? __("Passed") : __("Failed")}</span></td></tr>`)
+						.join("")}</tbody></table>`;
+			} else			if (q.type === "Descriptive") {
 				body = `<div class="border rounded p-3" style="white-space:pre-wrap">${esc(a.answer_text) || `<span class="text-muted">${__("Not answered")}</span>`}</div>`;
 				if (q.model_answer)
 					body += `<div class="text-muted small mt-2" style="white-space:pre-wrap"><b>${__("Model answer")}:</b> ${esc(q.model_answer)}</div>`;

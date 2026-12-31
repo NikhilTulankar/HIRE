@@ -217,7 +217,10 @@
 		else if (!devicesReady()) deviceLost(live("video") ? "audio" : "video");
 	}
 
-	const answered = (q) => (q.type === "Descriptive" ? !!q.answer.trim() : q.selected.length > 0);
+	const starter = (q) => q.languages.find((l) => l.name === q.language)?.starter || "";
+	const answered = (q) =>
+		q.type === "Coding" ? !!q.answer.trim() && q.answer.trim() !== starter(q).trim()
+		: q.type === "Descriptive" ? !!q.answer.trim() : q.selected.length > 0;
 	const words = (s) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 
 	function show(i) {
@@ -229,7 +232,11 @@
 		$("q-text").innerHTML = q.text; // written by HR and cleaned by Frappe
 		const box = $("q-answer");
 		box.textContent = "";
-		if (q.type === "Descriptive") {
+		$("layout").classList.toggle("code", q.type === "Coding");
+		$("clear").textContent = q.type === "Coding" ? "Reset code" : "Clear answer";
+		if (q.type === "Coding") {
+			codeBox(q, box);
+		} else if (q.type === "Descriptive") {
 			const area = document.createElement("textarea");
 			const count = document.createElement("p");
 			count.className = "muted";
@@ -274,6 +281,150 @@
 		numbers();
 	}
 
+	/* Coding questions */
+
+	const el = (tag, cls, text) => {
+		const e = document.createElement(tag);
+		if (cls) e.className = cls;
+		if (text !== undefined) e.textContent = text;
+		return e;
+	};
+	const WORDS = /\b(?:def|return|if|elif|else|for|while|in|not|and|or|import|from|as|class|try|except|finally|with|lambda|pass|break|continue|None|True|False|const|let|var|function|new|public|private|static|void|int|long|double|float|char|bool|boolean|string|String|using|namespace|include|null|true|false)\b/;
+	const TOKENS = {
+		Python: new RegExp(`(#.*)|("(?:\\\\.|[^"\\\\\n])*"|'(?:\\\\.|[^'\\\\\n])*')|(${WORDS.source})|(\\b\\d[\\d.]*\\b)`, "g"),
+		other: new RegExp(`(//.*|/\\*[^]*?\\*/)|("(?:\\\\.|[^"\\\\\n])*"|'(?:\\\\.|[^'\\\\\n])*')|(${WORDS.source})|(\\b\\d[\\d.]*\\b)`, "g"),
+	};
+
+	function paint(target, code, language) {
+		target.textContent = "";
+		let last = 0;
+		for (const m of code.matchAll(TOKENS[language] || TOKENS.other)) {
+			target.append(code.slice(last, m.index), el("span", m[1] ? "tc" : m[2] ? "ts" : m[3] ? "tk" : "tn", m[0]));
+			last = m.index + m[0].length;
+		}
+		target.append(code.slice(last) + "\n");
+	}
+
+	function codeBox(q, box) {
+		if (!q.language) q.language = q.languages[0].name;
+		if (!q.answer) q.answer = starter(q);
+		q.drafts = q.drafts || {};
+
+		const bar = box.appendChild(el("div", "codebar"));
+		const label = bar.appendChild(el("label", "", "Language "));
+		const pick = label.appendChild(document.createElement("select"));
+		for (const l of q.languages) pick.append(new Option(l.name, l.name, false, l.name === q.language));
+		const run = bar.appendChild(el("button", "", "Run code"));
+		run.type = "button";
+
+		const editor = box.appendChild(el("div", "editor"));
+		const gutter = editor.appendChild(el("pre", "gutter"));
+		gutter.setAttribute("aria-hidden", "true");
+		const stack = editor.appendChild(el("div", "stack"));
+		const colors = stack.appendChild(el("pre", "colors"));
+		colors.setAttribute("aria-hidden", "true");
+		const area = stack.appendChild(document.createElement("textarea"));
+		Object.assign(area, { value: q.answer, spellcheck: false, autocomplete: "off", maxLength: 20000, wrap: "off" });
+		area.setAttribute("aria-label", "Your code. Press Shift and Tab to leave the editor.");
+		area.setAttribute("autocapitalize", "off");
+
+		const redraw = () => {
+			paint(colors, area.value, q.language);
+			gutter.textContent = area.value.split("\n").map((_, i) => i + 1).join("\n");
+			area.onscroll();
+		};
+		area.onscroll = () => {
+			colors.scrollTop = gutter.scrollTop = area.scrollTop;
+			colors.scrollLeft = area.scrollLeft;
+		};
+		area.oninput = () => {
+			q.answer = area.value;
+			redraw();
+			changed(q, 1200);
+		};
+		const insert = (text) => {
+			area.setRangeText(text, area.selectionStart, area.selectionEnd, "end");
+			area.oninput();
+		};
+		area.onkeydown = (e) => {
+			if (e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey) {
+				e.preventDefault();
+				insert("    ");
+			} else if (e.key === "Enter" && !e.isComposing) {
+				e.preventDefault();
+				const line = area.value.slice(0, area.selectionStart).split("\n").pop();
+				insert("\n" + line.match(/^\s*/)[0] + (/[:{]\s*$/.test(line) ? "    " : ""));
+			}
+		};
+		pick.onchange = () => {
+			q.drafts[q.language] = q.answer; // coming back to a language brings its code back
+			q.language = pick.value;
+			area.value = q.answer = q.drafts[q.language] ?? starter(q);
+			out.textContent = "";
+			redraw();
+			changed(q, 0);
+		};
+
+		const out = box.appendChild(el("div", "results"));
+		out.setAttribute("role", "status");
+		if (q.ran) showResults(out, q.ran, q);
+		else sampleList(out, q);
+		run.onclick = async () => {
+			run.disabled = true;
+			run.textContent = "Running…";
+			try {
+				state.pending.delete(q.row);
+				const r = await call("run_code", { session, row: q.row, language: q.language, text: q.answer });
+				if (r.closed) return ended(r);
+				sync(r.seconds_left);
+				q.ran = r;
+				if (out.isConnected) showResults(out, r, q);
+			} catch (e) {
+				if (e.status === 403) return lockout(e);
+				changed(q, 0);
+				out.textContent = e.message;
+			} finally {
+				run.disabled = false;
+				run.textContent = "Run code";
+			}
+		};
+		redraw();
+	}
+
+	function grid(out, heads, rows) {
+		const wrap = out.appendChild(el("div", "scroll"));
+		const table = wrap.appendChild(document.createElement("table"));
+		const tr = table.createTHead().insertRow();
+		for (const h of heads) tr.append(el("th", "", h));
+		const body = table.createTBody();
+		for (const row of rows) {
+			const line = body.insertRow();
+			for (const cell of row) line.insertCell().append(cell);
+		}
+	}
+
+	function sampleList(out, q) {
+		out.append(el("h3", "", "Examples"));
+		grid(out, ["Input", "Your program should print"], q.samples.map((s) => [el("pre", "", s.input), el("pre", "", s.expected)]));
+		out.append(el("p", "muted", `Each run must finish within ${q.time_limit} second${q.time_limit === 1 ? "" : "s"}. More hidden tests run after you submit.`));
+	}
+
+	function showResults(out, r, q) {
+		out.textContent = "";
+		if (r.unavailable) {
+			out.append(el("h3", "", "Your code is saved, but it cannot be run right now"), el("p", "muted", "Carry on with the exam. Your code will still be marked."));
+			sampleList(out, q);
+			return;
+		}
+		const good = r.results.filter((t) => t.passed).length;
+		out.append(el("h3", "", `${good} of ${r.results.length} example${r.results.length === 1 ? "" : "s"} passed`));
+		grid(out, ["Input", "Expected", "Your output", "Result"], r.results.map((t) => [
+			el("pre", "", t.input), el("pre", "", t.expected), el("pre", "", t.error || t.output),
+			el("span", t.passed ? "pass" : "fail", t.passed ? "✓ Passed" : "✕ Failed"),
+		]));
+		out.append(el("p", "muted", "More hidden tests run after you submit."));
+	}
+
 	function numbers() {
 		[...$("numbers").children].forEach((b, i) => {
 			const done = answered(state.questions[i]);
@@ -306,7 +457,7 @@
 				const [row, q] = state.pending.entries().next().value;
 				state.pending.delete(row);
 				try {
-					const r = await call("save_answer", { session, row, selected: q.selected, text: q.answer });
+					const r = await call("save_answer", { session, row, selected: q.selected, text: q.answer, language: q.language });
 					if (r.closed) return ended(r);
 					sync(r.seconds_left);
 				} catch (e) {
@@ -500,7 +651,8 @@
 	$("clear").onclick = () => {
 		const q = state.questions[state.current];
 		q.selected = [];
-		q.answer = "";
+		q.answer = q.type === "Coding" ? starter(q) : "";
+		q.ran = null;
 		changed(q, 0);
 		show(state.current);
 	};

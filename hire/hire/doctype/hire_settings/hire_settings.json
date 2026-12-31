@@ -5,7 +5,11 @@
  "engine": "InnoDB",
  "field_order": [
   "retention_days",
-  "consent_text"
+  "consent_text",
+  "sb_run",
+  "runner_url",
+  "cb_run",
+  "runner_key"
  ],
  "fields": [
   {
@@ -21,11 +25,33 @@
    "fieldtype": "Small Text",
    "label": "Consent Text",
    "default": "I agree that my camera and microphone stay on during this exam, that photos are taken from my camera, and that leaving the exam screen is recorded. This information is used only for this recruitment."
+  },
+  {
+   "fieldname": "sb_run",
+   "fieldtype": "Section Break",
+   "label": "Code Runner",
+   "description": "Runs candidates' code for coding questions. Install Piston on a separate server, never on this one. See the README."
+  },
+  {
+   "fieldname": "runner_url",
+   "fieldtype": "Data",
+   "label": "Piston Server Address",
+   "description": "Example: http://10.0.0.5:2000"
+  },
+  {
+   "fieldname": "cb_run",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "runner_key",
+   "fieldtype": "Password",
+   "label": "Access Key (Optional)",
+   "description": "Sent as the Authorization header, if a proxy in front of Piston needs one"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-30 10:00:00.000000",
+ "modified": "2026-12-31 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "HIRE",
  "name": "HIRE Settings",
