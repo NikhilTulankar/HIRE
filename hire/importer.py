@@ -5,7 +5,7 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import cint, escape_html, flt, strip_html
+from frappe.utils import cint, escape_html, strip_html
 
 COLUMNS = [
 	"Type",

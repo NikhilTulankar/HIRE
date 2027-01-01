@@ -61,9 +61,14 @@ header strong { margin-right: auto; }
 textarea { width: 100%; min-height: 16rem; padding: .9rem; font: inherit; color: inherit; background: #fff; border: 1px solid #8896a3; border-radius: 6px; resize: vertical; }
 .steps { display: flex; justify-content: space-between; margin-top: 1.5rem; }
 aside video { width: 100%; aspect-ratio: 4/3; object-fit: cover; background: var(--ink); border-radius: 8px; }
-#cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.5rem; background: var(--ink); }
+#cover { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; padding: 1.5rem; background: var(--ink); }
 #cover > div { max-width: 32rem; background: var(--card); padding: 2rem; border-radius: 8px; }
 #cover h2 { margin: 0 0 .5rem; font-size: 1.4rem; }
+/* The camera works in the background: nothing on screen, but still playing so pictures can be taken */
+#camera.unseen { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; overflow: hidden; opacity: .01; pointer-events: none; }
+.layout.nocam { grid-template-columns: 13rem minmax(0, 1fr); max-width: 72rem; }
+.layout.nocam.code { grid-template-columns: 24rem minmax(0, 1fr); max-width: 100rem; }
+#screen-step { margin-bottom: 1rem; }
 /* Coding questions: the question on the left, the editor on the right */
 .layout.code { grid-template-columns: 24rem minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; gap: 0 2rem; max-width: 100rem; }
 .layout.code #question { display: contents; }

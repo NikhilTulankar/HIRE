@@ -122,6 +122,21 @@ A change applies to emails sent after you save it. Emails already sent stay as t
 
 **No website can fully stop a person from leaving a browser tab**; browsers do not allow it. This app detects it and acts on it. It cannot see a second phone or a person off camera, and a technically skilled candidate can fake browser events. For a real lock on the computer, have candidates open the same link in Safe Exam Browser, or hold the exam at your office.
 
+### Stronger checks for candidates at home
+
+Each is a setting on the **Exam**, off by default. Candidates need Chrome or Edge on a laptop or desktop.
+
+| Setting | What it does |
+|---|---|
+| Record the Candidate's Screen | The exam starts only after the candidate shares the whole screen. HR sees pictures of it at the start, at the set interval and whenever the candidate leaves the exam. If sharing stops, the questions are hidden and a violation is counted |
+| Do Not Allow a Second Screen | The exam does not start, or is hidden, while a second screen is connected |
+| One Question at a Time | The candidate cannot go back to an earlier question. The server enforces this. There is no time limit for each question, only for the whole exam |
+| Show Camera to Candidate During Exam | Off by default: the camera and microphone work in the background. The candidate still allows them and agrees before starting, and the browser shows its own recording sign |
+
+These make outside help harder and easier to notice. **They cannot stop someone from sharing the screen** through Google Meet or another app, and a technically skilled candidate can fake them. For that, install Safe Exam Browser on computers you control.
+
+Screen pictures can show private things. HIRE adds a sentence about them to the consent text, keeps them private to HR, and deletes them with the camera photos. They take far more space than camera photos, often 5 to 20 MB for each candidate, so do not make the interval too short.
+
 ## Privacy
 
 The candidate must agree to the consent text before starting, and the time is stored. Edit the text, and the number of days camera photos are kept (90 by default), in **HIRE Settings**. Have the text checked against the law that applies to you, such as India's DPDP Act. Deleting a Job Applicant deletes the exam attempts and photos too.

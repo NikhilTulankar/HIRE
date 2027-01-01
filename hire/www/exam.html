@@ -32,6 +32,12 @@
 				<button id="allow" type="button" class="secondary">{{ _("Allow camera and microphone") }}</button>
 			</div>
 		</div>
+		<div id="screen-step" hidden>
+			<h2>{{ _("Your screen") }}</h2>
+			<p>{{ _("Share your whole screen, not a window or a tab. Pictures of it are kept for the recruiter, so close anything private first. If a small sharing bar appears, press Hide on it before you start.") }}</p>
+			<ul class="devices"><li id="screen-state" data-ok="0">{{ _("Screen not shared yet") }}</li></ul>
+			<button id="share" type="button" class="secondary">{{ _("Share my whole screen") }}</button>
+		</div>
 		<p id="device-error" class="error" role="alert"></p>
 
 		<label class="consent"><input id="consent" type="checkbox"> <span id="consent-text"></span></label>
@@ -64,7 +70,7 @@
 					<button id="next" type="button">{{ _("Next") }}</button>
 				</div>
 			</section>
-			<aside><video id="live" muted playsinline aria-label="{{ _('Your camera') }}"></video><p class="muted">{{ _("Camera and microphone are on") }}</p></aside>
+			<aside id="camera"><video id="live" muted playsinline aria-label="{{ _('Your camera') }}"></video><p class="muted">{{ _("Camera and microphone are on") }}</p></aside>
 		</div>
 	</div>
 

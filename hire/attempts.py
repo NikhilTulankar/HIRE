@@ -38,6 +38,7 @@ SYSTEM_FIELDS = (
 	"paper_json",
 	"token_hash",
 	"session_hash",
+	"current_question",
 )
 ANSWER_SYSTEM_FIELDS = (
 	"question",
