@@ -129,9 +129,8 @@ Each is a setting on the **Exam**, off by default. Candidates need Chrome or Edg
 | Setting | What it does |
 |---|---|
 | Record the Candidate's Screen | The exam starts only after the candidate shares the whole screen. HR sees pictures of it at the start, at the set interval and whenever the candidate leaves the exam. If sharing stops, the questions are hidden and a violation is counted |
-| Show Candidate's Name Across the Questions | Name, email and time, faintly, over every question |
 | Do Not Allow a Second Screen | The exam does not start, or is hidden, while a second screen is connected |
-| One Question at a Time | Each question has its own time limit, and there is no going back. The server enforces this |
+| One Question at a Time | The candidate cannot go back to an earlier question. The server enforces this. There is no time limit for each question, only for the whole exam |
 | Show Camera to Candidate During Exam | Off by default: the camera and microphone work in the background. The candidate still allows them and agrees before starting, and the browser shows its own recording sign |
 
 These make outside help harder and easier to notice. **They cannot stop someone from sharing the screen** through Google Meet or another app, and a technically skilled candidate can fake them. For that, install Safe Exam Browser on computers you control.

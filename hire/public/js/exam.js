@@ -64,7 +64,7 @@
 		$("consent-text").textContent = info.consent_text || "I agree to the use of my camera and microphone during this exam.";
 		const limit = info.max_violations;
 		const rules = [
-			rule("one_by_one") && "Questions come one at a time, each with its own time limit. You cannot go back to an earlier question.",
+			rule("one_by_one") && "Questions come one at a time. You cannot go back to an earlier question.",
 			"The exam runs in full screen. Do not switch to another tab, window or app.",
 			info.auto_submit
 				? `Leaving the exam screen or turning off the camera or microphone counts as a violation. ${limit ? `You may have ${limit}; the next one submits your exam.` : "The first one submits your exam."}`
@@ -287,9 +287,7 @@
 		$("bar-title").textContent = info.exam;
 		if (rule("one_by_one")) {
 			for (const id of ["numbers", "prev"]) $(id).hidden = true;
-			$("qtimer").hidden = false;
 			$("next").textContent = "Save and continue";
-			state.questionEnds = Date.now() + data.question_seconds * 1000;
 		} else data.questions.forEach((q, i) => {
 			const b = $("numbers").appendChild(document.createElement("button"));
 			b.type = "button";
@@ -298,7 +296,6 @@
 		});
 		$("live").play().catch(() => {});
 		violations(data.violations);
-		if (rule("watermark")) { drawMark(); setInterval(drawMark, 30000); }
 		sync(data.seconds_left);
 		show(0);
 		setInterval(tick, 500);
@@ -313,14 +310,6 @@
 		else if (!ready()) deviceLost("screen");
 	}
 
-	function drawMark() {
-		const safe = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-		const when = new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="430" height="230"><g transform="rotate(-24 215 115)" font-family="sans-serif" font-size="17" fill="#14212e" fill-opacity=".11" text-anchor="middle"><text x="215" y="108">${safe(info.name || "")}</text><text x="215" y="132">${safe(info.email || "")}</text><text x="215" y="156">${safe(when)}</text></g></svg>`;
-		$("mark").style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-		$("mark").hidden = false;
-	}
-
 	/* One question at a time. The server decides which question is open. */
 	async function nextQuestion() {
 		if (state.moving || !state.running) return;
@@ -330,11 +319,10 @@
 			while (flushing) await new Promise((r) => setTimeout(r, 100));
 			await flush();
 			if (!state.running) return;
-			if (state.pending.size && Date.now() < state.questionEnds) throw new Error("not saved");
-			state.pending.clear();
+			if (state.pending.size) throw new Error("not saved");
 			const r = await call("next_question", { session, row: state.questions[0].row });
 			if (r.closed) return ended(r);
-			Object.assign(state, { questions: r.questions, position: r.position, questionEnds: Date.now() + r.question_seconds * 1000 });
+			Object.assign(state, { questions: r.questions, position: r.position });
 			sync(r.seconds_left);
 			show(0);
 			saveState("");
@@ -342,7 +330,7 @@
 			await new Promise((done) => setTimeout(done, 700)); // a double click must not skip a question
 		} catch (e) {
 			if (e.status === 403) return lockout(e);
-			saveState("No connection. Trying again…", 1);
+			saveState("No connection. Press Save and continue again.", 1);
 			await new Promise((done) => setTimeout(done, 2000));
 		} finally {
 			state.moving = false;
@@ -626,12 +614,7 @@
 		const two = (n) => String(n).padStart(2, "0");
 		$("timer").textContent = (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + two(Math.floor((s % 3600) / 60)) + ":" + two(s % 60);
 		$("timer").dataset.low = +(s <= 300);
-		if (!s) return submit();
-		if (!rule("one_by_one")) return;
-		const q = Math.max(0, Math.ceil((state.questionEnds - Date.now()) / 1000));
-		$("qtimer").textContent = `This question ${two(Math.floor(q / 60))}:${two(q % 60)}`;
-		$("qtimer").dataset.low = +(q <= 15);
-		if (!q && !state.moving) nextQuestion();
+		if (!s) submit();
 	}
 
 	async function submit() {
@@ -660,7 +643,6 @@
 		remember(null);
 		state.stream?.getTracks().forEach((t) => { t.onended = t.onmute = null; t.stop(); });
 		closeScreen();
-		$("mark").hidden = true;
 		audio?.close().catch(() => {});
 		navigator.keyboard?.unlock?.();
 		if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -679,7 +661,6 @@
 		state.running = false;
 		state.stream?.getTracks().forEach((t) => { t.onended = t.onmute = null; t.stop(); });
 		closeScreen();
-		$("mark").hidden = true;
 		if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 		message("The exam cannot continue here", e.message);
 	}

@@ -9,7 +9,6 @@ import binascii
 import io
 import json
 import random
-from math import ceil
 
 import frappe
 from frappe import _
@@ -18,7 +17,7 @@ from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime, tim
 
 from hire import runner
 from hire.attempts import GRACE_SECONDS, digest, finish, paper
-from hire.papers import pick_questions, question_seconds
+from hire.papers import pick_questions
 
 COUNTED = {
 	"tab_hidden": "Left the exam tab",
@@ -47,7 +46,6 @@ SCREEN_CONSENT = "I also agree that pictures of my whole screen are taken during
 def _rules(exam):
 	return {
 		"screen": cint(exam.record_screen),
-		"watermark": cint(exam.watermark),
 		"one_screen": cint(exam.one_screen),
 		"one_by_one": cint(exam.one_by_one),
 		"show_camera": cint(exam.show_camera),
@@ -70,35 +68,7 @@ def _running(token, session):
 		frappe.throw(_("This exam is open in another browser."), frappe.PermissionError)
 	if now_datetime() > add_to_date(get_datetime(doc.ends_on), seconds=GRACE_SECONDS):
 		return finish(doc.name, "Time over"), False
-	if not _settle(doc):
-		return finish(doc.name, "Time over"), False
 	return doc, True
-
-
-def _settle(doc):
-	"""One question at a time: move past questions whose time ran out. False when none are left."""
-	sheet = paper(doc)
-	if not (sheet.get("rules") or {}).get("one_by_one"):
-		return True
-	position, ends = cint(doc.current_question), get_datetime(doc.question_ends_on)
-	while now_datetime() > add_to_date(ends, seconds=GRACE_SECONDS):
-		position += 1
-		if position >= len(sheet["questions"]):
-			return False
-		ends = add_to_date(ends, seconds=sheet["questions"][position]["seconds"])
-	if position != cint(doc.current_question):
-		_go_to(doc, position, ends)
-	return True
-
-
-def _go_to(doc, position, ends):
-	doc.current_question, doc.question_ends_on = position, ends
-	frappe.db.set_value(
-		"Exam Attempt",
-		doc.name,
-		{"current_question": position, "question_ends_on": ends},
-		update_modified=False,
-	)
 
 
 def _may_answer(doc, row):
@@ -116,7 +86,6 @@ def _dealt(doc):
 	chosen = sheet["questions"]
 	if (sheet.get("rules") or {}).get("one_by_one"):
 		out["position"] = cint(doc.current_question)
-		out["question_seconds"] = max(0, ceil(time_diff_in_seconds(doc.question_ends_on, now_datetime())))
 		chosen = [chosen[out["position"]]]
 	out["questions"] = [
 		{
@@ -165,7 +134,6 @@ def get_info(token: str):
 	info = {
 		"status": status,
 		"rules": rules,
-		"email": doc.email_id if rules.get("watermark") else "",
 		"name": doc.applicant_name,
 		"exam": exam.title,
 		"minutes": cint(exam.duration_minutes) + cint(doc.extra_minutes),
@@ -193,7 +161,7 @@ def start(token: str, photo: str, consent: int = 0, session: str | None = None, 
 				frappe.PermissionError,
 			)
 		doc, open_ = (doc, True) if not doc.session_hash else _running(token, session)
-		if not open_ or not _seconds_left(doc) or not _settle(doc):
+		if not open_ or not _seconds_left(doc):
 			return _closed(finish(doc.name, "Time over"))
 	elif doc.status != "Invited" or get_datetime(doc.valid_until) < now_datetime():
 		frappe.throw(_("This exam link can no longer be used."), frappe.PermissionError)
@@ -267,10 +235,6 @@ def _deal_paper(doc):
 					for t in q.test_cases
 				],
 			)
-	# Extra time for a candidate stretches every question, not only the whole exam.
-	stretch = (cint(exam.duration_minutes) + cint(doc.extra_minutes)) / cint(exam.duration_minutes)
-	for q in questions:
-		q["seconds"] = int(question_seconds(exam, q["type"]) * stretch)
 	if exam.shuffle_questions:
 		rng.shuffle(questions)
 	doc.paper_json = json.dumps(
@@ -289,9 +253,7 @@ def _deal_paper(doc):
 	doc.started_on = doc.consent_on = now
 	doc.ends_on = add_to_date(now, minutes=cint(exam.duration_minutes) + cint(doc.extra_minutes))
 	doc.ip_address = frappe.local.request_ip
-	if exam.one_by_one:
-		doc.current_question = 0
-		doc.question_ends_on = add_to_date(now, seconds=questions[0]["seconds"])
+	doc.current_question = 0
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
@@ -413,9 +375,9 @@ def next_question(token: str, session: str, row: str):
 	if _may_answer(doc, row):
 		position = cint(doc.current_question) + 1
 		if position >= len(sheet["questions"]):
-			late = now_datetime() >= add_to_date(get_datetime(doc.question_ends_on), seconds=-2)
-			return _closed(finish(doc.name, "Time over" if late else "Candidate"))
-		_go_to(doc, position, add_to_date(now_datetime(), seconds=sheet["questions"][position]["seconds"]))
+			return _closed(finish(doc.name, "Candidate"))
+		doc.current_question = position
+		frappe.db.set_value("Exam Attempt", doc.name, "current_question", position, update_modified=False)
 	return {**_dealt(doc), "seconds_left": _seconds_left(doc)}
 
 

@@ -51,11 +51,6 @@ def validate_sets(exam):
 		row.bank_check = _("Enough") if row.available >= 4 * cint(row.pick) else _("Small bank")
 
 
-def question_seconds(exam, question_type):
-	field = {"Coding": "coding_seconds", "Descriptive": "written_seconds"}.get(question_type, "choice_seconds")
-	return cint(exam.get(field))
-
-
 def pick_questions(exam):
 	"""List of (question, marks) for one candidate."""
 	chosen = [(row.question, flt(row.marks)) for row in exam.questions]

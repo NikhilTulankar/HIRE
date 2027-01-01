@@ -35,13 +35,9 @@
   "show_camera",
   "sb_strict",
   "record_screen",
-  "watermark",
   "one_screen",
   "cb_strict",
   "one_by_one",
-  "choice_seconds",
-  "written_seconds",
-  "coding_seconds",
   "sb4",
   "instructions"
  ],
@@ -242,13 +238,6 @@
    "description": "The exam starts only after the candidate shares the whole screen. HR sees pictures of it."
   },
   {
-   "fieldname": "watermark",
-   "fieldtype": "Check",
-   "label": "Show Candidate's Name Across the Questions",
-   "default": "0",
-   "description": "A shared or photographed question shows whose exam it was"
-  },
-  {
    "fieldname": "one_screen",
    "fieldtype": "Check",
    "label": "Do Not Allow a Second Screen",
@@ -263,31 +252,7 @@
    "fieldtype": "Check",
    "label": "One Question at a Time",
    "default": "0",
-   "description": "Each question has its own time limit, and the candidate cannot go back"
-  },
-  {
-   "fieldname": "choice_seconds",
-   "fieldtype": "Int",
-   "label": "Seconds for a Choice Question",
-   "default": "60",
-   "non_negative": 1,
-   "depends_on": "eval:doc.one_by_one"
-  },
-  {
-   "fieldname": "written_seconds",
-   "fieldtype": "Int",
-   "label": "Seconds for a Descriptive Question",
-   "default": "300",
-   "non_negative": 1,
-   "depends_on": "eval:doc.one_by_one"
-  },
-  {
-   "fieldname": "coding_seconds",
-   "fieldtype": "Int",
-   "label": "Seconds for a Coding Question",
-   "default": "900",
-   "non_negative": 1,
-   "depends_on": "eval:doc.one_by_one"
+   "description": "The candidate cannot go back to an earlier question"
   },
   {
    "fieldname": "sb4",
@@ -308,7 +273,7 @@
    "link_fieldname": "exam"
   }
  ],
- "modified": "2027-01-01 11:30:00.000000",
+ "modified": "2027-01-01 11:50:00.000000",
  "modified_by": "Administrator",
  "module": "HIRE",
  "name": "Exam",
