@@ -38,6 +38,8 @@ SYSTEM_FIELDS = (
 	"paper_json",
 	"token_hash",
 	"session_hash",
+	"current_question",
+	"question_ends_on",
 )
 ANSWER_SYSTEM_FIELDS = (
 	"question",
@@ -280,6 +282,10 @@ def allow_resume(attempt: str, extra_minutes: int = 0):
 	doc.session_hash = ""
 	if cint(extra_minutes) > 0:
 		doc.ends_on = add_to_date(max(get_datetime(doc.ends_on), now_datetime()), minutes=cint(extra_minutes))
+		if doc.question_ends_on:
+			doc.question_ends_on = add_to_date(
+				max(get_datetime(doc.question_ends_on), now_datetime()), minutes=cint(extra_minutes)
+			)
 	doc.flags.by_system = True
 	doc.save()
 

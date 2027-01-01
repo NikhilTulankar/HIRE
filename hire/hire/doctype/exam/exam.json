@@ -32,6 +32,16 @@
   "on_limit",
   "cb4",
   "snapshot_interval",
+  "show_camera",
+  "sb_strict",
+  "record_screen",
+  "watermark",
+  "one_screen",
+  "cb_strict",
+  "one_by_one",
+  "choice_seconds",
+  "written_seconds",
+  "coding_seconds",
   "sb4",
   "instructions"
  ],
@@ -206,10 +216,78 @@
   {
    "fieldname": "snapshot_interval",
    "fieldtype": "Int",
-   "label": "Camera Snapshot Every (Seconds)",
+   "label": "Take Pictures Every (Seconds)",
    "default": "30",
    "non_negative": 1,
-   "description": "Minimum 10. 0 keeps only the photo taken at the start."
+   "description": "Camera, and screen if it is recorded. Minimum 10. 0 keeps only the pictures taken at the start and when a rule is broken."
+  },
+  {
+   "fieldname": "show_camera",
+   "fieldtype": "Check",
+   "label": "Show Camera to Candidate During Exam",
+   "default": "0",
+   "description": "Off: the camera and microphone work in the background. The candidate still allows them, and agrees, before starting."
+  },
+  {
+   "fieldname": "sb_strict",
+   "fieldtype": "Section Break",
+   "label": "Stronger Checks",
+   "description": "For candidates at home. They need Chrome or Edge on a laptop or desktop."
+  },
+  {
+   "fieldname": "record_screen",
+   "fieldtype": "Check",
+   "label": "Record the Candidate's Screen",
+   "default": "0",
+   "description": "The exam starts only after the candidate shares the whole screen. HR sees pictures of it."
+  },
+  {
+   "fieldname": "watermark",
+   "fieldtype": "Check",
+   "label": "Show Candidate's Name Across the Questions",
+   "default": "0",
+   "description": "A shared or photographed question shows whose exam it was"
+  },
+  {
+   "fieldname": "one_screen",
+   "fieldtype": "Check",
+   "label": "Do Not Allow a Second Screen",
+   "default": "0"
+  },
+  {
+   "fieldname": "cb_strict",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "one_by_one",
+   "fieldtype": "Check",
+   "label": "One Question at a Time",
+   "default": "0",
+   "description": "Each question has its own time limit, and the candidate cannot go back"
+  },
+  {
+   "fieldname": "choice_seconds",
+   "fieldtype": "Int",
+   "label": "Seconds for a Choice Question",
+   "default": "60",
+   "non_negative": 1,
+   "depends_on": "eval:doc.one_by_one"
+  },
+  {
+   "fieldname": "written_seconds",
+   "fieldtype": "Int",
+   "label": "Seconds for a Descriptive Question",
+   "default": "300",
+   "non_negative": 1,
+   "depends_on": "eval:doc.one_by_one"
+  },
+  {
+   "fieldname": "coding_seconds",
+   "fieldtype": "Int",
+   "label": "Seconds for a Coding Question",
+   "default": "900",
+   "non_negative": 1,
+   "depends_on": "eval:doc.one_by_one"
   },
   {
    "fieldname": "sb4",
@@ -230,7 +308,7 @@
    "link_fieldname": "exam"
   }
  ],
- "modified": "2026-12-31 14:30:00.000000",
+ "modified": "2027-01-01 11:30:00.000000",
  "modified_by": "Administrator",
  "module": "HIRE",
  "name": "Exam",

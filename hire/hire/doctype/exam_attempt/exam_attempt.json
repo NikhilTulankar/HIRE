@@ -41,7 +41,9 @@
   "proctoring",
   "paper_json",
   "token_hash",
-  "session_hash"
+  "session_hash",
+  "current_question",
+  "question_ends_on"
  ],
  "fields": [
   {
@@ -313,11 +315,31 @@
    "report_hide": 1,
    "read_only": 1,
    "no_copy": 1
+  },
+  {
+   "fieldname": "current_question",
+   "fieldtype": "Int",
+   "label": "Current Question",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1,
+   "report_hide": 1
+  },
+  {
+   "fieldname": "question_ends_on",
+   "fieldtype": "Datetime",
+   "label": "Question Ends On",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1,
+   "report_hide": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-31 14:00:00.000000",
+ "modified": "2027-01-01 11:30:00.000000",
  "modified_by": "Administrator",
  "module": "HIRE",
  "name": "Exam Attempt",

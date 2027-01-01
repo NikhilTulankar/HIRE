@@ -24,6 +24,7 @@ class Exam(Document):
 			if not self.questions:
 				frappe.throw(_("Add at least one question."))
 		self.set_totals()
+		self.validate_question_times()
 		kinds = {row.question_type for row in [*self.questions, *self.question_sets]}
 		if "Coding" in kinds and not runner.is_configured():
 			frappe.throw(_("Coding questions need a code runner. Set it up in HIRE Settings first."))
@@ -41,6 +42,22 @@ class Exam(Document):
 				frappe.throw(_("Row {0}: question {1} is disabled.").format(row.idx, row.question))
 			row.question_type = question.question_type
 			row.marks = flt(row.marks) or question.marks
+
+	def validate_question_times(self):
+		if not self.one_by_one:
+			return
+		needed = 0
+		for row in [*self.questions, *self.question_sets]:
+			seconds = papers.question_seconds(self, row.question_type)
+			if seconds < 10:
+				frappe.throw(_("Give each question at least 10 seconds."))
+			needed += seconds * (cint(row.pick) if row.doctype == "Exam Question Set" else 1)
+		if needed > cint(self.duration_minutes) * 60:
+			frappe.throw(
+				_("The time for all questions adds up to {0} minutes, but the exam is {1} minutes.").format(
+					-(-needed // 60), self.duration_minutes
+				)
+			)
 
 	def set_totals(self):
 		self.questions_per_paper = len(self.questions) + sum(cint(row.pick) for row in self.question_sets)

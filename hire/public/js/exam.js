@@ -5,7 +5,7 @@
 	const API = "/api/method/hire.api.";
 	const token = location.hash.slice(1);
 	const store = "ha-session-" + token.slice(0, 12);
-	const state = { stream: null, running: false, asking: false, current: 0, questions: [], pending: new Map(), covered: "" };
+	const state = { stream: null, running: false, asking: false, current: 0, questions: [], pending: new Map(), covered: "", position: 0, total: 0, screen: null };
 	let info, audio, deadline, flushTimer, flushing = false, lockedOut = false;
 
 	const remember = (value) => {
@@ -16,6 +16,7 @@
 		return null;
 	};
 	let session = remember();
+	const rule = (name) => !!info?.rules?.[name];
 
 	async function call(method, body = {}, keepalive = false) {
 		const res = await fetch(API + method, {
@@ -63,16 +64,22 @@
 		$("consent-text").textContent = info.consent_text || "I agree to the use of my camera and microphone during this exam.";
 		const limit = info.max_violations;
 		const rules = [
+			rule("one_by_one") && "Questions come one at a time, each with its own time limit. You cannot go back to an earlier question.",
 			"The exam runs in full screen. Do not switch to another tab, window or app.",
 			info.auto_submit
 				? `Leaving the exam screen or turning off the camera or microphone counts as a violation. ${limit ? `You may have ${limit}; the next one submits your exam.` : "The first one submits your exam."}`
 				: "Leaving the exam screen or turning off the camera or microphone is recorded for the recruiter.",
+			rule("screen") && "Your whole screen must stay shared. Stopping it counts as a violation.",
+			rule("one_screen") && "Use only one screen. Disconnect any second monitor or projector.",
 			"Right-click, copy, paste and developer shortcuts are turned off.",
 			"Answers save as you go. The exam is submitted when time runs out.",
 			"Close other apps and mute notifications before you start.",
 		];
-		for (const r of rules) $("rules").appendChild(document.createElement("li")).textContent = r;
+		for (const r of rules.filter(Boolean)) $("rules").appendChild(document.createElement("li")).textContent = r;
 		if (info.status === "In Progress") $("start").textContent = "Continue exam";
+		$("screen-step").hidden = !rule("screen");
+		$("camera").classList.toggle("unseen", !rule("show_camera"));
+		$("layout").classList.toggle("nocam", !rule("show_camera"));
 		$("intro").hidden = false;
 
 		if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -81,6 +88,9 @@
 		} else if (!document.documentElement.requestFullscreen) {
 			$("allow").disabled = true;
 			$("device-error").textContent = "This device does not support full screen. Please use a laptop or desktop computer.";
+		} else if ((rule("screen") && !navigator.mediaDevices.getDisplayMedia) || (rule("one_screen") && window.screen.isExtended === undefined)) {
+			$("allow").disabled = $("share").disabled = true;
+			$("device-error").textContent = "This exam needs Chrome or Edge on a laptop or desktop. Please open the link there.";
 		}
 	}
 
@@ -89,6 +99,77 @@
 		return !!track && track.readyState === "live" && track.enabled && !track.muted;
 	};
 	const devicesReady = () => live("video") && live("audio");
+
+	const screenLive = () => state.screen?.getVideoTracks()[0]?.readyState === "live";
+	const ready = () => devicesReady() && (!rule("screen") || screenLive());
+
+	function oneScreen() {
+		if (rule("one_screen") && window.screen.isExtended) throw new Error("A second screen is connected. Disconnect it, or turn off screen mirroring and projecting, then try again.");
+	}
+
+	async function openScreen() {
+		closeScreen();
+		let stream;
+		try {
+			stream = await navigator.mediaDevices.getDisplayMedia({
+				video: { displaySurface: "monitor", frameRate: 5 },
+				audio: false,
+				monitorTypeSurfaces: "include",
+				selfBrowserSurface: "exclude",
+				surfaceSwitching: "exclude",
+			});
+		} catch (e) {
+			showDevices();
+			throw new Error(e.name === "NotAllowedError" ? "Your screen is not shared. Press the button, choose Entire Screen, then Share. On a Mac, also allow this browser under System Settings, Privacy and Security, Screen Recording." : "Your screen could not be shared. Try again.");
+		}
+		const track = stream.getVideoTracks()[0];
+		if (track.getSettings().displaySurface !== "monitor") {
+			track.stop();
+			showDevices();
+			throw new Error("You shared a window or a tab. Choose Entire Screen instead. This works in Chrome and Edge.");
+		}
+		state.screen = stream;
+		track.onended = () => { showDevices(); if (state.running) deviceLost("screen"); };
+		showDevices();
+	}
+
+	function closeScreen() {
+		state.screen?.getTracks().forEach((t) => { t.onended = null; t.stop(); });
+		state.screen = null;
+	}
+
+	/* ImageCapture also works while this tab is hidden, when a video element would stand still. */
+	async function screenPhoto() {
+		if (!screenLive()) return "";
+		const track = state.screen.getVideoTracks()[0];
+		let frame;
+		if (window.ImageCapture) frame = await new ImageCapture(track).grabFrame();
+		else {
+			frame = Object.assign(document.createElement("video"), { srcObject: new MediaStream([track]), muted: true });
+			await frame.play();
+		}
+		const w = frame.videoWidth || frame.width, h = frame.videoHeight || frame.height;
+		const scale = Math.min(1, 1600 / Math.max(w, h));
+		const canvas = document.createElement("canvas");
+		canvas.width = Math.round(w * scale);
+		canvas.height = Math.round(h * scale);
+		canvas.getContext("2d").drawImage(frame, 0, 0, canvas.width, canvas.height);
+		for (const quality of [0.6, 0.4, 0.2]) {
+			const url = canvas.toDataURL("image/jpeg", quality);
+			if (url.length < 500000) return url;
+		}
+		return "";
+	}
+
+	async function snapScreen() {
+		if (!state.running || !rule("screen")) return;
+		try {
+			const picture = await screenPhoto();
+			if (!picture) return;
+			const r = await call("snapshot", { session, photo: picture, kind: "screen" });
+			if (r.closed) ended(r);
+		} catch (e) { /* the next picture will try again */ }
+	}
 
 	async function openDevices() {
 		state.stream?.getTracks().forEach((t) => { t.onended = t.onmute = null; t.stop(); });
@@ -129,7 +210,10 @@
 		$("mic-state").dataset.ok = +mic;
 		$("mic-state").textContent = mic ? "Microphone is on" : "Microphone not allowed yet";
 		$("preview-note").hidden = cam;
-		$("start").disabled = !(cam && mic && $("consent").checked);
+		const shared = screenLive();
+		$("screen-state").dataset.ok = +!!shared;
+		$("screen-state").textContent = shared ? "Your whole screen is shared" : "Screen not shared yet";
+		$("start").disabled = !(cam && mic && (shared || !rule("screen")) && $("consent").checked);
 	}
 
 	function watchSound() {
@@ -177,8 +261,10 @@
 		state.asking = true;
 		try {
 			if (!devicesReady()) throw new Error("Turn on both the camera and the microphone first.");
+			if (!ready()) throw new Error("Share your whole screen first.");
+			oneScreen();
 			await fullscreen();
-			const data = await call("start", { session, photo: photo() || "", consent: 1 });
+			const data = await call("start", { session, photo: photo() || "", screen: rule("screen") ? await screenPhoto() : null, consent: 1 });
 			if (data.closed) return ended(data);
 			session = data.session;
 			remember(session);
@@ -195,11 +281,16 @@
 	/* ---------- during the exam ---------- */
 
 	function begin(data) {
-		Object.assign(state, { questions: data.questions, running: true });
+		Object.assign(state, { questions: data.questions, running: true, total: data.total, position: data.position });
 		$("intro").hidden = true;
 		$("exam").hidden = false;
 		$("bar-title").textContent = info.exam;
-		data.questions.forEach((q, i) => {
+		if (rule("one_by_one")) {
+			for (const id of ["numbers", "prev"]) $(id).hidden = true;
+			$("qtimer").hidden = false;
+			$("next").textContent = "Save and continue";
+			state.questionEnds = Date.now() + data.question_seconds * 1000;
+		} else data.questions.forEach((q, i) => {
 			const b = $("numbers").appendChild(document.createElement("button"));
 			b.type = "button";
 			b.textContent = i + 1;
@@ -207,14 +298,56 @@
 		});
 		$("live").play().catch(() => {});
 		violations(data.violations);
+		if (rule("watermark")) { drawMark(); setInterval(drawMark, 30000); }
 		sync(data.seconds_left);
 		show(0);
 		setInterval(tick, 500);
-		if (data.snapshot_interval) setInterval(snap, data.snapshot_interval * 1000);
-		if (window.screen.isExtended) report("extended_display");
+		if (data.snapshot_interval) setInterval(() => { snap(); snapScreen(); }, data.snapshot_interval * 1000);
+		if (rule("one_screen")) setInterval(() => {
+			if (window.screen.isExtended && state.running && state.covered !== "device") deviceLost("second");
+		}, 2000);
+		else if (window.screen.isExtended) report("extended_display");
 		// Anything lost between pressing Start and now.
 		if (!document.fullscreenElement) left("fullscreen_exit");
 		else if (!devicesReady()) deviceLost(live("video") ? "audio" : "video");
+		else if (!ready()) deviceLost("screen");
+	}
+
+	function drawMark() {
+		const safe = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+		const when = new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="430" height="230"><g transform="rotate(-24 215 115)" font-family="sans-serif" font-size="17" fill="#14212e" fill-opacity=".11" text-anchor="middle"><text x="215" y="108">${safe(info.name || "")}</text><text x="215" y="132">${safe(info.email || "")}</text><text x="215" y="156">${safe(when)}</text></g></svg>`;
+		$("mark").style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+		$("mark").hidden = false;
+	}
+
+	/* One question at a time. The server decides which question is open. */
+	async function nextQuestion() {
+		if (state.moving || !state.running) return;
+		state.moving = true;
+		$("next").disabled = true;
+		try {
+			while (flushing) await new Promise((r) => setTimeout(r, 100));
+			await flush();
+			if (!state.running) return;
+			if (state.pending.size && Date.now() < state.questionEnds) throw new Error("not saved");
+			state.pending.clear();
+			const r = await call("next_question", { session, row: state.questions[0].row });
+			if (r.closed) return ended(r);
+			Object.assign(state, { questions: r.questions, position: r.position, questionEnds: Date.now() + r.question_seconds * 1000 });
+			sync(r.seconds_left);
+			show(0);
+			saveState("");
+			$("next").disabled = true;
+			await new Promise((done) => setTimeout(done, 700)); // a double click must not skip a question
+		} catch (e) {
+			if (e.status === 403) return lockout(e);
+			saveState("No connection. Trying again…", 1);
+			await new Promise((done) => setTimeout(done, 2000));
+		} finally {
+			state.moving = false;
+			$("next").disabled = false;
+		}
 	}
 
 	const starter = (q) => q.languages.find((l) => l.name === q.language)?.starter || "";
@@ -227,7 +360,7 @@
 		flush();
 		state.current = i;
 		const q = state.questions[i];
-		$("q-title").textContent = `Question ${i + 1} of ${state.questions.length}`;
+		$("q-title").textContent = `Question ${state.position + i + 1} of ${state.total}`;
 		$("q-marks").textContent = `${q.marks} mark${q.marks === 1 ? "" : "s"}` + (q.negative_marks ? `, minus ${q.negative_marks} if wrong` : "");
 		$("q-text").innerHTML = q.text; // written by HR and cleaned by Frappe
 		const box = $("q-answer");
@@ -275,7 +408,9 @@
 			}
 		}
 		$("prev").disabled = i === 0;
-		$("next").disabled = i === state.questions.length - 1;
+		const last = state.position + i === state.total - 1;
+		$("next").disabled = last;
+		if (rule("one_by_one")) $("next").hidden = last;
 		$("question").focus({ preventScroll: true });
 		window.scrollTo(0, 0);
 		numbers();
@@ -432,6 +567,11 @@
 			b.setAttribute("aria-current", i === state.current);
 			b.setAttribute("aria-label", `Question ${i + 1}, ${done ? "answered" : "not answered"}`);
 		});
+		if (rule("one_by_one")) {
+			const left = state.total - state.position - 1;
+			$("progress").textContent = left ? `${left} more question${left === 1 ? "" : "s"} after this one` : "This is the last question";
+			return;
+		}
 		$("progress").textContent = `${state.questions.filter(answered).length} of ${state.questions.length} answered`;
 	}
 
@@ -486,7 +626,12 @@
 		const two = (n) => String(n).padStart(2, "0");
 		$("timer").textContent = (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + two(Math.floor((s % 3600) / 60)) + ":" + two(s % 60);
 		$("timer").dataset.low = +(s <= 300);
-		if (!s) submit();
+		if (!s) return submit();
+		if (!rule("one_by_one")) return;
+		const q = Math.max(0, Math.ceil((state.questionEnds - Date.now()) / 1000));
+		$("qtimer").textContent = `This question ${two(Math.floor(q / 60))}:${two(q % 60)}`;
+		$("qtimer").dataset.low = +(q <= 15);
+		if (!q && !state.moving) nextQuestion();
 	}
 
 	async function submit() {
@@ -514,6 +659,8 @@
 		state.running = false;
 		remember(null);
 		state.stream?.getTracks().forEach((t) => { t.onended = t.onmute = null; t.stop(); });
+		closeScreen();
+		$("mark").hidden = true;
 		audio?.close().catch(() => {});
 		navigator.keyboard?.unlock?.();
 		if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -531,6 +678,8 @@
 		lockedOut = true;
 		state.running = false;
 		state.stream?.getTracks().forEach((t) => { t.onended = t.onmute = null; t.stop(); });
+		closeScreen();
+		$("mark").hidden = true;
 		if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 		message("The exam cannot continue here", e.message);
 	}
@@ -589,13 +738,20 @@
 		if (!state.running || state.asking) return;
 		report(event);
 		flush();
+		setTimeout(snapScreen, 1200); // by then the screen shows where they went
 		if (state.covered !== "device")
 			cover("left", "You left the exam screen", "This has been recorded. The questions stay hidden and the clock keeps running until you return.", "Return to the exam", comeBack);
 	}
 
 	function deviceLost(kind) {
-		report(kind === "video" ? "camera_lost" : "mic_lost");
-		cover("device", kind === "video" ? "Your camera stopped" : "Your microphone stopped", "The exam continues only with both on. The clock keeps running.", "Turn it on again", comeBack);
+		const [event, title, body, action] = {
+			video: ["camera_lost", "Your camera stopped", "The exam continues only with the camera and microphone on. The clock keeps running.", "Turn it on again"],
+			audio: ["mic_lost", "Your microphone stopped", "The exam continues only with the camera and microphone on. The clock keeps running.", "Turn it on again"],
+			screen: ["screen_lost", "Your screen is not shared any more", "The exam continues only while your whole screen is shared. The clock keeps running.", "Share it again"],
+			second: ["second_screen", "A second screen is connected", "Disconnect it to continue. The clock keeps running.", "I have disconnected it"],
+		}[kind];
+		report(event);
+		cover("device", title, body, action, comeBack);
 	}
 
 	async function comeBack() {
@@ -603,9 +759,17 @@
 		try {
 			if (!devicesReady()) await openDevices();
 			if (!devicesReady()) throw new Error("Turn on both the camera and the microphone.");
-			await fullscreen();
+			if (!ready()) await openScreen();
+			oneScreen();
+			try {
+				await fullscreen();
+			} catch (e) {
+				// Choosing a screen can use up the click that full screen needs.
+				$("cover-main").textContent = "Return to the exam";
+				throw new Error("Press the button once more to go back to full screen.");
+			}
 			uncover();
-			setTimeout(snap, 1600);
+			setTimeout(() => { snap(); snapScreen(); }, 1600);
 		} catch (e) {
 			$("cover-error").textContent = e.message;
 		} finally {
@@ -644,10 +808,14 @@
 		$("device-error").textContent = "";
 		try { await openDevices(); } catch (e) { $("device-error").textContent = e.message; }
 	};
+	$("share").onclick = async () => {
+		$("device-error").textContent = "";
+		try { await openScreen(); } catch (e) { $("device-error").textContent = e.message; }
+	};
 	$("consent").onchange = showDevices;
 	$("start").onclick = start;
 	$("prev").onclick = () => show(state.current - 1);
-	$("next").onclick = () => show(state.current + 1);
+	$("next").onclick = () => (rule("one_by_one") ? nextQuestion() : show(state.current + 1));
 	$("clear").onclick = () => {
 		const q = state.questions[state.current];
 		q.selected = [];
@@ -657,7 +825,7 @@
 		show(state.current);
 	};
 	$("finish").onclick = () => {
-		const open = state.questions.filter((q) => !answered(q)).length;
+		const open = state.questions.filter((q) => !answered(q)).length + (rule("one_by_one") ? state.total - state.position - 1 : 0);
 		cover("submit", "Submit your exam?", open ? `${open} question${open === 1 ? " is" : "s are"} not answered. You cannot come back after submitting.` : "All questions are answered. You cannot come back after submitting.", "Submit exam", submit, true);
 	};
 	$("cover-back").onclick = uncover;

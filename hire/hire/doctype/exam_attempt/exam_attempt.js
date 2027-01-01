@@ -112,15 +112,19 @@ async function show_review(frm) {
 	frm.get_field("answer_sheet").$wrapper.html(sheet || `<p class="text-muted">${__("The exam has not started.")}</p>`);
 
 	const when = (e) => frappe.datetime.str_to_user(e.creation);
-	const events = data.events.filter((e) => e.event_type !== "snapshot");
-	const photos = data.events.filter((e) => e.snapshot);
+	const events = data.events.filter((e) => !["snapshot", "screen"].includes(e.event_type));
+	const pictures = (type) => data.events.filter((e) => e.snapshot && e.event_type === type);
 	const table = events.length
 		? `<table class="table table-bordered table-sm"><thead><tr><th>${__("Time")}</th><th>${__("What happened")}</th><th>${__("Counted")}</th></tr></thead><tbody>${events
 				.map((e) => `<tr><td>${when(e)}</td><td>${esc(__(e.details))}</td><td>${e.counted ? __("Yes") : ""}</td></tr>`)
 				.join("")}</tbody></table>`
 		: `<p class="text-muted">${__("Nothing recorded.")}</p>`;
-	const gallery = photos
-		.map((e) => `<a href="${encodeURI(e.snapshot)}" target="_blank" class="mr-2 mb-2 d-inline-block"><img loading="lazy" width="160" src="${encodeURI(e.snapshot)}" alt="${__("Camera snapshot")}"><div class="small text-muted">${when(e)}</div></a>`)
+	const gallery = (list, width) => list
+		.map((e) => `<a href="${encodeURI(e.snapshot)}" target="_blank" class="mr-2 mb-2 d-inline-block"><img loading="lazy" width="${width}" src="${encodeURI(e.snapshot)}" alt="${esc(__(e.details))}"><div class="small text-muted">${when(e)}</div></a>`)
 		.join("");
-	frm.get_field("proctoring").$wrapper.html(table + `<div class="mt-3">${gallery}</div>`);
+	frm.get_field("proctoring").$wrapper.html(
+		table +
+			`<h5 class="mt-4">${__("Camera")}</h5><div>${gallery(pictures("snapshot"), 160) || __("No pictures.")}</div>` +
+			(pictures("screen").length ? `<h5 class="mt-4">${__("Screen")}</h5><div>${gallery(pictures("screen"), 320)}</div>` : "")
+	);
 }
