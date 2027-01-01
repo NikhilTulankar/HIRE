@@ -16,6 +16,18 @@
 		return null;
 	};
 	let session = remember();
+
+	/* Which questions were opened or marked. Only a help for the candidate: it stays in this tab and never affects marks. */
+	const notes = { opened: new Set(), marked: new Set() };
+	try {
+		const old = JSON.parse(sessionStorage.getItem(store + "-notes")) || {};
+		for (const k in notes) notes[k] = new Set(old[k]);
+	} catch (e) { /* start with none */ }
+	const keepNotes = () => {
+		try {
+			sessionStorage.setItem(store + "-notes", JSON.stringify({ opened: [...notes.opened], marked: [...notes.marked] }));
+		} catch (e) { /* private mode */ }
+	};
 	const rule = (name) => !!info?.rules?.[name];
 
 	async function call(method, body = {}, keepalive = false) {
@@ -79,7 +91,8 @@
 		if (info.status === "In Progress") $("start").textContent = "Continue exam";
 		$("screen-step").hidden = !rule("screen");
 		$("camera").classList.toggle("unseen", !rule("show_camera"));
-		$("layout").classList.toggle("nocam", !rule("show_camera"));
+		// One at a time and no camera box: nothing is left to show beside the question.
+		$("layout").classList.toggle("solo", rule("one_by_one") && !rule("show_camera"));
 		$("intro").hidden = false;
 
 		if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -286,7 +299,7 @@
 		$("exam").hidden = false;
 		$("bar-title").textContent = info.exam;
 		if (rule("one_by_one")) {
-			for (const id of ["numbers", "prev"]) $(id).hidden = true;
+			for (const id of ["panel", "prev", "mark"]) $(id).hidden = true;
 			$("next").textContent = "Save and continue";
 		} else data.questions.forEach((q, i) => {
 			const b = $("numbers").appendChild(document.createElement("button"));
@@ -350,23 +363,33 @@
 		const q = state.questions[i];
 		$("q-title").textContent = `Question ${state.position + i + 1} of ${state.total}`;
 		$("q-marks").textContent = `${q.marks} mark${q.marks === 1 ? "" : "s"}` + (q.negative_marks ? `, minus ${q.negative_marks} if wrong` : "");
+		$("q-type").textContent = q.type;
 		$("q-text").innerHTML = q.text; // written by HR and cleaned by Frappe
+		// Long questions, and ones with code, lists or tables, read better as normal text than as a heading.
+		$("q-text").classList.toggle("long", $("q-text").textContent.trim().length > 180 || !!$("q-text").querySelector("pre, ul, ol, table, img, h1, h2, h3, h4"));
+		notes.opened.add(q.row);
+		keepNotes();
 		const box = $("q-answer");
 		box.textContent = "";
-		$("layout").classList.toggle("code", q.type === "Coding");
 		$("clear").textContent = q.type === "Coding" ? "Reset code" : "Clear answer";
 		if (q.type === "Coding") {
 			codeBox(q, box);
 		} else if (q.type === "Descriptive") {
 			const area = document.createElement("textarea");
-			const count = document.createElement("p");
-			count.className = "muted";
+			const count = el("div", "count muted");
+			const number = count.appendChild(el("span"));
+			const bar = q.word_limit && count.appendChild(el("i")).appendChild(el("i"));
+			if (q.word_limit) box.append(el("p", "hint", `Write up to ${q.word_limit} words`));
 			area.setAttribute("aria-label", "Your answer");
 			area.spellcheck = false;
 			area.autocomplete = "off";
 			area.maxLength = 20000;
 			area.value = q.answer;
-			const tally = () => (count.textContent = `${words(area.value)}${q.word_limit ? ` of ${q.word_limit}` : ""} words`);
+			const tally = () => {
+				const n = words(area.value);
+				number.textContent = q.word_limit ? `${n} of ${q.word_limit} words` : `${n} word${n === 1 ? "" : "s"}`;
+				if (bar) bar.style.width = Math.min(100, (n / q.word_limit) * 100) + "%";
+			};
 			area.oninput = () => {
 				if (q.word_limit && words(area.value) > q.word_limit) area.value = q.answer;
 				q.answer = area.value;
@@ -378,9 +401,9 @@
 		} else {
 			const many = q.type === "Multiple Choice";
 			const hint = box.appendChild(document.createElement("p"));
-			hint.className = "muted";
+			hint.className = "hint";
 			hint.textContent = many ? "Choose every correct option" : "Choose one option";
-			for (const o of q.options) {
+			for (const [n, o] of q.options.entries()) {
 				const label = document.createElement("label");
 				label.className = "option";
 				const input = document.createElement("input");
@@ -391,7 +414,9 @@
 					q.selected = many ? (input.checked ? [...q.selected, o.id] : q.selected.filter((x) => x !== o.id)) : [o.id];
 					changed(q, 0);
 				};
-				label.append(input, Object.assign(document.createElement("span"), { textContent: o.text }));
+				label.append(input);
+				if (!many) label.append(el("b", "letter", String.fromCharCode(65 + n)));
+				label.append(Object.assign(document.createElement("span"), { textContent: o.text }));
 				box.append(label);
 			}
 		}
@@ -433,11 +458,12 @@
 		if (!q.answer) q.answer = starter(q);
 		q.drafts = q.drafts || {};
 
+		box.append(el("p", "hint", `Your code must finish within ${q.time_limit} second${q.time_limit === 1 ? "" : "s"}. Hidden tests run after you submit.`));
 		const bar = box.appendChild(el("div", "codebar"));
-		const label = bar.appendChild(el("label", "", "Language "));
-		const pick = label.appendChild(document.createElement("select"));
+		const pick = bar.appendChild(document.createElement("select"));
+		pick.setAttribute("aria-label", "Language");
 		for (const l of q.languages) pick.append(new Option(l.name, l.name, false, l.name === q.language));
-		const run = bar.appendChild(el("button", "", "Run code"));
+		const run = bar.appendChild(el("button", "run", "Run code"));
 		run.type = "button";
 
 		const editor = box.appendChild(el("div", "editor"));
@@ -514,22 +540,18 @@
 		redraw();
 	}
 
-	function grid(out, heads, rows) {
-		const wrap = out.appendChild(el("div", "scroll"));
-		const table = wrap.appendChild(document.createElement("table"));
-		const tr = table.createTHead().insertRow();
-		for (const h of heads) tr.append(el("th", "", h));
-		const body = table.createTBody();
-		for (const row of rows) {
-			const line = body.insertRow();
-			for (const cell of row) line.insertCell().append(cell);
+	function exampleCards(out, title, cards) {
+		out.append(el("h3", "", title));
+		const wrap = out.appendChild(el("div", "examples"));
+		for (const [cls, head, parts] of cards) {
+			const card = wrap.appendChild(el("div", cls));
+			card.append(el("b", "", head));
+			for (const [name, value] of parts) card.append(el("span", "", name), el("pre", "", value || "(nothing)"));
 		}
 	}
 
 	function sampleList(out, q) {
-		out.append(el("h3", "", "Examples"));
-		grid(out, ["Input", "Your program should print"], q.samples.map((s) => [el("pre", "", s.input), el("pre", "", s.expected)]));
-		out.append(el("p", "muted", `Each run must finish within ${q.time_limit} second${q.time_limit === 1 ? "" : "s"}. More hidden tests run after you submit.`));
+		if (q.samples.length) exampleCards(out, "Examples", q.samples.map((s, i) => ["", `Example ${i + 1}`, [["Input", s.input], ["Should print", s.expected]]]));
 	}
 
 	function showResults(out, r, q) {
@@ -540,27 +562,51 @@
 			return;
 		}
 		const good = r.results.filter((t) => t.passed).length;
-		out.append(el("h3", "", `${good} of ${r.results.length} example${r.results.length === 1 ? "" : "s"} passed`));
-		grid(out, ["Input", "Expected", "Your output", "Result"], r.results.map((t) => [
-			el("pre", "", t.input), el("pre", "", t.expected), el("pre", "", t.error || t.output),
-			el("span", t.passed ? "pass" : "fail", t.passed ? "✓ Passed" : "✕ Failed"),
+		exampleCards(out, `${good} of ${r.results.length} example${r.results.length === 1 ? "" : "s"} passed`, r.results.map((t, i) => [
+			t.passed ? "pass" : "fail",
+			`${t.passed ? "✓" : "✕"} Example ${i + 1} ${t.passed ? "passed" : "failed"}`,
+			[["Input", t.input], ["Should print", t.expected], t.error ? ["Error", t.error] : ["Your output", t.output]],
 		]));
-		out.append(el("p", "muted", "More hidden tests run after you submit."));
+	}
+
+	const status = (q) => (answered(q) ? "answered" : notes.opened.has(q.row) ? "opened" : "new");
+
+	function dress(b, i) {
+		const q = state.questions[i], s = status(q), marked = notes.marked.has(q.row);
+		b.dataset.state = s;
+		b.dataset.marked = +marked;
+		b.setAttribute("aria-label", `Question ${i + 1}, ${{ answered: "answered", opened: "opened, not answered", new: "not opened yet" }[s]}${marked ? ", marked to check again" : ""}`);
+	}
+
+	function ring(svg, done, total) {
+		const share = total ? Math.round((done / total) * 100) : 0;
+		svg.querySelector(".arc").style.strokeDasharray = `${share} 100`;
+		svg.querySelector(".arc").style.visibility = share ? "visible" : "hidden";
+		svg.querySelector("text").textContent = share + "%";
 	}
 
 	function numbers() {
-		[...$("numbers").children].forEach((b, i) => {
-			const done = answered(state.questions[i]);
-			b.dataset.done = +done;
-			b.setAttribute("aria-current", i === state.current);
-			b.setAttribute("aria-label", `Question ${i + 1}, ${done ? "answered" : "not answered"}`);
-		});
+		const now = state.questions[state.current], marked = notes.marked.has(now.row);
+		$("mark").setAttribute("aria-pressed", marked);
+		$("mark").textContent = marked ? "Marked to check again" : "Mark to check again";
 		if (rule("one_by_one")) {
 			const left = state.total - state.position - 1;
-			$("progress").textContent = left ? `${left} more question${left === 1 ? "" : "s"} after this one` : "This is the last question";
+			$("q-after").textContent = left ? `${left} more after this one` : "This is the last question";
 			return;
 		}
-		$("progress").textContent = `${state.questions.filter(answered).length} of ${state.questions.length} answered`;
+		[...$("numbers").children].forEach((b, i) => {
+			dress(b, i);
+			b.setAttribute("aria-current", i === state.current);
+		});
+		const all = state.questions.length, count = (s) => state.questions.filter((q) => status(q) === s).length;
+		const done = count("answered");
+		$("progress").textContent = `${done} of ${all} answered`;
+		$("left").textContent = all - done ? `${all - done} left` : "All done";
+		ring($("panel").querySelector(".ring"), done, all);
+		$("n-answered").textContent = done;
+		$("n-opened").textContent = count("opened");
+		$("n-new").textContent = count("new");
+		$("n-marked").textContent = state.questions.filter((q) => notes.marked.has(q.row)).length;
 	}
 
 	function changed(q, wait) {
@@ -574,6 +620,7 @@
 	function saveState(text, bad = 0) {
 		$("save-state").textContent = text;
 		$("save-state").dataset.bad = bad;
+		$("save-state").dataset.saved = +(text === "All answers saved");
 	}
 
 	async function flush() {
@@ -641,6 +688,7 @@
 	function ended(r) {
 		state.running = false;
 		remember(null);
+		try { sessionStorage.removeItem(store + "-notes"); } catch (e) { /* private mode */ }
 		state.stream?.getTracks().forEach((t) => { t.onended = t.onmute = null; t.stop(); });
 		closeScreen();
 		audio?.close().catch(() => {});
@@ -704,6 +752,8 @@
 		$("cover-main").textContent = action;
 		$("cover-main").onclick = fn;
 		$("cover-back").hidden = !back;
+		$("cover").dataset.kind = back ? "summary" : kind; // only the summary lets the page show through
+		for (const id of ["open-list", "cover-warn"]) $(id).hidden = true;
 		$("exam").inert = true;
 		$("cover").hidden = false;
 		$("cover-main").focus();
@@ -805,9 +855,43 @@
 		changed(q, 0);
 		show(state.current);
 	};
+	$("mark").onclick = () => {
+		const row = state.questions[state.current].row;
+		if (!notes.marked.delete(row)) notes.marked.add(row);
+		keepNotes();
+		numbers();
+	};
 	$("finish").onclick = () => {
-		const open = state.questions.filter((q) => !answered(q)).length + (rule("one_by_one") ? state.total - state.position - 1 : 0);
-		cover("submit", "Submit your exam?", open ? `${open} question${open === 1 ? " is" : "s are"} not answered. You cannot come back after submitting.` : "All questions are answered. You cannot come back after submitting.", "Submit exam", submit, true);
+		const one = rule("one_by_one");
+		const open = state.questions.map((q, i) => i).filter((i) => !answered(state.questions[i]));
+		const later = one ? state.total - state.position - 1 : 0;
+		const s = Math.max(0, (deadline - Date.now()) / 1000), min = Math.floor(s / 60);
+		const time = min ? `${min} minute${min === 1 ? "" : "s"} left` : "less than a minute left";
+		const all = state.questions.length;
+		const body = one
+			? [later && `${later} question${later === 1 ? " has" : "s have"} not been opened yet.`, open.length && "This question has no answer.", `You have ${time}.`].filter(Boolean).join(" ")
+			: `You answered ${open.length ? `${all - open.length} of ${all}` : `all ${all}`} questions and have ${time}.`;
+		cover("submit", "Submit your exam?", body, "Submit exam", submit, true);
+		$("cover-warn").hidden = false;
+		$("cover").querySelector(".ring").toggleAttribute("hidden", one);
+		if (one) return;
+		ring($("cover").querySelector(".ring"), all - open.length, all);
+		const marked = state.questions.filter((q) => notes.marked.has(q.row)).length;
+		const unseen = open.filter((i) => status(state.questions[i]) === "new").length;
+		const list = $("open-numbers");
+		list.textContent = "";
+		// Marked questions are listed too, even when answered: this is the last chance to look at them.
+		const rows = state.questions.map((q, i) => i).filter((i) => open.includes(i) || notes.marked.has(state.questions[i].row));
+		if (!rows.length) return;
+		for (const i of rows) {
+			const b = list.appendChild(el("button", "", i + 1));
+			b.type = "button";
+			dress(b, i);
+			b.onclick = () => { uncover(); show(i); };
+		}
+		$("open-title").textContent = [open.length && `${open.length} not answered`, marked && `${marked} marked to check again`].filter(Boolean).join(", ");
+		$("open-note").textContent = unseen ? `${unseen} not opened yet` : "";
+		$("open-list").hidden = false;
 	};
 	$("cover-back").onclick = uncover;
 	window.addEventListener("hashchange", () => !state.running && location.reload());

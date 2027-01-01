@@ -52,35 +52,62 @@
 
 	<div id="exam" hidden>
 		<header>
+			<span class="logo" aria-hidden="true">H</span>
 			<strong id="bar-title"></strong>
-			<span id="save-state" role="status"></span>
 			<span id="warnings"></span>
-			<span id="timer" role="timer"></span>
+			<span id="save-state" role="status"></span>
+			<span class="clock">{{ _("Time left") }} <b id="timer" role="timer"></b></span>
 			<button id="finish" type="button">{{ _("Submit exam") }}</button>
 		</header>
 		<div class="layout" id="layout">
-			<nav aria-label="{{ _('Questions') }}"><div id="numbers"></div><p id="progress" class="muted"></p></nav>
-			<section id="question" tabindex="-1">
-				<div class="qhead"><h2 id="q-title"></h2><span id="q-marks" class="muted"></span></div>
+			<div class="side">
+				<nav id="panel" class="card" aria-label="{{ _('Questions') }}">
+					<div class="done">
+						<svg class="ring" viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="26"/><circle class="arc" cx="31" cy="31" r="26" pathLength="100"/><text x="31" y="36" text-anchor="middle"></text></svg>
+						<div><b id="progress"></b><span id="left" class="muted"></span></div>
+					</div>
+					<div id="numbers" class="numbers"></div>
+					<ul class="legend">
+						<li><i class="is-answered"></i>{{ _("Answered") }}<b id="n-answered"></b></li>
+						<li><i class="is-opened"></i>{{ _("Opened, not answered") }}<b id="n-opened"></b></li>
+						<li><i></i>{{ _("Not opened yet") }}<b id="n-new"></b></li>
+						<li><i class="is-marked"></i>{{ _("Marked to check again") }}<b id="n-marked"></b></li>
+					</ul>
+				</nav>
+				<aside id="camera"><video id="live" muted playsinline aria-label="{{ _('Your camera') }}"></video><p class="muted">{{ _("Camera and microphone are on") }}</p></aside>
+			</div>
+			<section id="question" class="card" tabindex="-1">
+				<div class="qhead"><h2 id="q-title"></h2><span id="q-after" class="muted"></span><span id="q-type" class="tag"></span><span id="q-marks" class="muted"></span></div>
 				<div id="q-text" class="rich"></div>
 				<div id="q-answer"></div>
 				<div class="steps">
 					<button id="prev" type="button" class="secondary">{{ _("Previous") }}</button>
 					<button id="clear" type="button" class="plain">{{ _("Clear answer") }}</button>
+					<button id="mark" type="button" class="mark" aria-pressed="false">{{ _("Mark to check again") }}</button>
 					<button id="next" type="button">{{ _("Next") }}</button>
 				</div>
 			</section>
-			<aside id="camera"><video id="live" muted playsinline aria-label="{{ _('Your camera') }}"></video><p class="muted">{{ _("Camera and microphone are on") }}</p></aside>
 		</div>
 	</div>
 
 	<div id="cover" role="alertdialog" aria-modal="true" aria-labelledby="cover-title" hidden>
 		<div>
-			<h2 id="cover-title"></h2>
-			<p id="cover-body"></p>
+			<div class="cover-head">
+				<svg class="ring" viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="26"/><circle class="arc" cx="31" cy="31" r="26" pathLength="100"/><text x="31" y="36" text-anchor="middle"></text></svg>
+				<div><h2 id="cover-title"></h2><p id="cover-body"></p></div>
+			</div>
+			<div id="open-list" hidden>
+				<b id="open-title"></b>
+				<p class="muted">{{ _("Press a number to go to it.") }}</p>
+				<div id="open-numbers" class="numbers"></div>
+				<p id="open-note"></p>
+			</div>
+			<p id="cover-warn" class="muted" hidden>{{ _("You cannot come back after submitting.") }}</p>
 			<p id="cover-error" class="error" role="alert"></p>
-			<button id="cover-main" type="button"></button>
-			<button id="cover-back" type="button" class="secondary" hidden>{{ _("Go back") }}</button>
+			<div class="cover-buttons">
+				<button id="cover-back" type="button" class="secondary" hidden>{{ _("Go back to the exam") }}</button>
+				<button id="cover-main" type="button"></button>
+			</div>
 		</div>
 	</div>
 	<script src="/assets/hire/js/exam.js?v={{ version }}"></script>
